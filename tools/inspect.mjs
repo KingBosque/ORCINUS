@@ -14,7 +14,7 @@ const bundle = await build({
 const { simulation } = await import(
   'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
 )
-const actions = route(simulation(readFileSync('build/sea.wasm')), false, true)
+const actions = route(simulation(readFileSync('build/sea.wasm')), false, true, true)
 const browser = await chromium.launch()
 try {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
@@ -51,7 +51,7 @@ try {
   await p.goto(pathToFileURL(resolve('build/ORCINUS.html')).href)
   await p.waitForSelector('#begin:enabled', { timeout: 6000 })
   const shot = (name) =>
-    process.argv.includes('--check') || !['counter', 'spiral', 'scout', 'shaft'].includes(name)
+    process.argv.includes('--check') || !['kelp', 'apparition', 'chimney'].includes(name)
       ? undefined
       : p.screenshot({ path: 'docs/' + name + '.jpg', quality: 89 })
   await p.evaluate(() => window.run(''))
@@ -70,6 +70,7 @@ try {
   assert.ok(await p.isVisible('#menu'))
   assert.equal(await p.evaluate(() => localStorage.getItem('orcinus.v2.passage.seal')), '1')
   assert.equal(await p.evaluate(() => localStorage.getItem('orcinus.v2.passage.spiral')), '2')
+  assert.equal(await p.evaluate(() => localStorage.getItem('orcinus.v2.passage.bluefin')), '1')
   await p.reload()
   await p.waitForSelector('#begin:enabled', { timeout: 5000 })
   assert.equal(await p.locator('#begin').textContent(), 'Continue')

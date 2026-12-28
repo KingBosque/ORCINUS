@@ -16,6 +16,10 @@ const js = await build({
     FALL: art('fall'),
     DAWN: art('dawn'),
     ICE: art('ice'),
+    POOL_ART: art('art-pool'),
+    COAST_ART: art('art-coast'),
+    OTHER_ART: art('art-other'),
+    ABYSS_ART: art('art-abyss'),
   },
 })
 fs.writeFileSync(

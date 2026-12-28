@@ -7,6 +7,18 @@ Save the HTML file and open it in a modern browser. The whole game runs offline.
 
 ![The broken coast](docs/storm.jpg)
 
+## The returning bluefin
+
+Choose Campaign. After answering the wild orca, dive beneath the silver shoal. The striped fish has room to outrun you down here. Watch where your companion goes when you call. Something you meet in the kelp may appear again beneath the rays. The shallow salmon hunt remains open.
+
+[The kelp basin](docs/kelp.jpg) · [Encounter notes and spoilers](docs/PASSAGES.md#the-returning-bluefin)
+
+## Play the visual benchmarks
+
+Open the [local offline build](build/ORCINUS.html) and choose **The Pool**, **The Living Coast**, **The Abyss**, or **The Other Sea** from the title screen. Each benchmark begins at an existing campaign checkpoint and uses independent progress. Select **Campaign** to play the adventure with your regular save.
+
+[Matched gameplay frames, motion recordings, and performance results](docs/ART-DISCOVERY.md)
+
 ## The great spiral
 
 In the Ancient Waters, dodge the armored hunter or turn and surge into its charge. Listen for what moves behind it. The way you break the amber can change how you reach the lost singer. If you freed the seal in the wreck, look for its orange mark under the ice and call.
@@ -53,7 +65,7 @@ Touch devices get a stick and four buttons. Pause for guidance, a steadier camer
 
 ## Build from source
 
-The checked-in HTML includes the compiled Blood engine, six WebP backgrounds and the TypeScript bundle. The following setup is only for development.
+The checked-in HTML includes the compiled Blood engine, ten WebP backgrounds and the TypeScript bundle. The following setup is only for development.
 
 Use Node 22 with npm, [Anomaly Blood v0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 18 and a WebAssembly linker. Keep the Blood binary with its extracted standard library. Add the extracted directory to PATH. For a system with a versioned linker, set `BLOOD_WASM_LD` to its absolute path. For example, on Ubuntu with lld-18 installed, use `export BLOOD_WASM_LD=/usr/bin/wasm-ld-18`. This build used the wasm-ld wrapper from an installed LLVM 23 Rust toolchain. No Rust code is involved.
 
@@ -75,6 +87,6 @@ node tools/input.mjs
 node tools/performance.mjs
 ```
 
-The comparison builds three temporary controller variants. Inspection replays a keyboard route, **refreshing the four expanded encounter captures** in `docs/`. Use `npm run inspect -- --check` for a replay without changing screenshots. Input checks emulate a gamepad and touchscreen. The frame sampler runs both detail settings in headless Chromium.
+The comparison builds three temporary controller variants. Inspection replays a keyboard route, **refreshing the three bluefin route captures** in `docs/`. Use `npm run inspect -- --check` for a replay without changing screenshots. Input checks emulate a gamepad and touchscreen. The frame sampler runs both detail settings in headless Chromium.
 
-The simulation source is in [engine](engine). The adapter and named state slots are in [src/sim.ts](src/sim.ts). The new encounters live in [journey.blood](engine/journey.blood). Presentation is split across [animal](src/orca.ts), [scene](src/scene.ts), [landmarks and creatures](src/voyage.ts), [audio](src/audio.ts) and [input and menus](src/main.ts). The art was created for ORCINUS. The six backdrop paintings were generated with OpenAI image generation. The animals, logo, kelp, light, particles and sound effects are procedural.
+The simulation source is in [engine](engine). The adapter and named state slots are in [src/sim.ts](src/sim.ts). The new encounters live in [journey.blood](engine/journey.blood). Presentation is split across [animal](src/orca.ts), [scene](src/scene.ts), [landmarks and creatures](src/voyage.ts), [audio](src/audio.ts) and [input and menus](src/main.ts). The art was created for ORCINUS. The backdrop paintings were generated with OpenAI image generation. The orca mesh, other animal drawings, logo, kelp, light, particles and sound effects are authored in code.

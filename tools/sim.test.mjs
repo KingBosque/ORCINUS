@@ -230,3 +230,28 @@ test('the reef resists a ping from below the spiral', () => {
   assert.equal(s[149], 0)
   assert.ok(s[1] < 58)
 })
+test('deep hunt and returning bluefin open a route to Homecoming', () => {
+  const g = game()
+  route(g, false, true, true)
+  assert.equal(g.s[108], 12)
+})
+test('unsupported pursuit sends the bluefin below the ambush lane', () => {
+  const { s, go, resume } = game()
+  resume(2)
+  s[0] = 80
+  s[1] = 36
+  go(120, 0, 0, 0, 1)
+  assert.ok(s[153] < 0)
+  assert.equal(s[150], 0)
+  assert.equal(s[108], 2)
+})
+test('an upward charge alone cannot break the nursery shelf', () => {
+  const { s, go, resume } = game()
+  resume(5)
+  s[0] = 380
+  s[1] = 102
+  s[150] = 1
+  go(280, 0, -1, 1)
+  assert.equal(s[154], 0)
+  assert.ok(s[1] >= 84)
+})

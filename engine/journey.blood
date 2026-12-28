@@ -86,7 +86,9 @@ fn passage(mut s: [f64], x: f64, y: f64, r: f64) {
     shelf(mut s,x,y,r,207.0,224.0,32.0,38.0)
     if s[43] == 0.0 && y > 31.0 && s[0] < 171.0 && s[0] > 165.0 { contact(mut s,-1.0,0.0,x+r-170.0) }
     shelf(mut s,x,y,r,349.0,377.0,49.0,61.0)
-    shelf(mut s,x,y,r,360.0,393.0,77.0,84.0)
+    if s[154] == 0.0 { shelf(mut s,x,y,r,360.0,393.0,77.0,84.0) }
+    else { shelf(mut s,x,y,r,360.0,374.0,77.0,84.0)
+        shelf(mut s,x,y,r,386.0,393.0,77.0,84.0) }
     if s[149] > 0.0 {
         shelf(mut s,x,y,r,564.0,573.0,58.0,67.0)
         shelf(mut s,x,y,r,591.0,601.0,58.0,67.0)
@@ -160,6 +162,7 @@ fn journey(mut s: [f64], dt: f64) {
     }
     if stage >= 8.0 { homeward(mut s,dt) }
     depths(mut s,dt)
+    bluefin(mut s,dt)
     // An off-axis response beneath the pen returns at the skeleton.
     if x < 33.0 && s[16] > 1.12 && s[16] <= 1.12+dt { s[113] = 0.0 }
 }
@@ -392,4 +395,50 @@ fn depths(mut s: [f64], dt: f64) {
         }
     }
     if s[112] == 3.0 { s[141] = 0.0 }
+}
+
+// 150 remembers the catch. 151 partner commitment, 152 fish X,
+// 153 turn time, 154 open chimney, 155 returning fish depth.
+fn bluefin(mut s: [f64], dt: f64) {
+    let x = s[0]
+    let y = s[1]
+    if s[108] == 2.0 {
+        if s[152] == 0.0 { s[152] = 81.0 }
+        if y > 22.0 && s[20] == 0.0 { s[151] = 15.0
+            s[112] = 15.0 }
+        s[151] = std.f64.max(0.0,s[151]-dt)
+        if s[153] < 0.0 {
+            s[153] = std.f64.min(0.0,s[153]+dt)
+            s[152] = 70.0-s[153]*11.0
+        } else if s[153] > 0.0 {
+            s[153] -= dt
+            s[152] -= dt*5.0
+            if s[2] > 7.0 && length(x-s[152],y-36.0) < 3.5 {
+                s[150] = 1.0
+                s[108] = 3.0
+                s[112] = 16.0
+                s[29] = 9.0
+            }
+        } else if y > 28.0 && y < 44.0 && x < s[152] && x > s[152]-15.0 && (x > 73.0 || s[2] > 3.0) {
+            s[152] += dt*15.0
+            if s[152] > 92.0 {
+                if length(s[21]-97.0,s[22]-36.0) < 5.0 { s[153] = 2.4 }
+                else { s[153] = -2.0
+                    s[112] = 17.0 }
+            }
+        } else { s[152] += (81.0-s[152])*dt*0.7 }
+    }
+    if s[108] == 5.0 && s[150] > 0.0 && s[154] == 0.0 {
+        if s[155] == 0.0 { s[155] = 101.0 }
+        // It turns away from sound again, this time straight through stone.
+        if s[155] == 101.0 && length(x-380.0,y-101.0) < 14.0 && s[16] == 0.0 { s[155] = 100.9 }
+        if s[155] < 101.0 {
+            s[155] -= dt*10.0
+            if s[155] < 75.0 { s[155] = 101.0 }
+            if s[155] < 91.0 && std.f64.abs(x-380.0) < 5.0 && y < 90.0 && y > 83.0 && s[3] < -8.0 {
+                s[154] = s[8]
+                s[112] = 18.0
+            }
+        }
+    }
 }

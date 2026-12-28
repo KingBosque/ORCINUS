@@ -8,7 +8,11 @@ declare const WASM: string,
   STORM: string,
   FALL: string,
   DAWN: string,
-  ICE: string
+  ICE: string,
+  POOL_ART: string,
+  COAST_ART: string,
+  OTHER_ART: string,
+  ABYSS_ART: string
 const el = (id: string) => document.getElementById(id)!
 const checked = (id: string) => (el(id) as HTMLInputElement).checked
 const canvas = document.querySelector('canvas')!
@@ -21,8 +25,33 @@ async function image(url: string) {
 async function start() {
   const world = simulation(Uint8Array.from(atob(WASM), (v) => v.charCodeAt(0)))
   const { s } = world
-  const [reef, sky, ...plates] = await Promise.all([REEF, SKY, STORM, FALL, DAWN, ICE].map(image))
-  const view = scene(canvas, world, reef, sky, plates),
+  const options = new URLSearchParams(location.hash.slice(1))
+  const modes = ['legacy', 'mesh', 'paint', 'hybrid'] as const
+  const mode = modes.find((name) => name === options.get('look')) ?? 'hybrid'
+  const samples = { pool: 0, coast: 2, abyss: 5, other: 6 } as const
+  const sample = (['pool', 'coast', 'abyss', 'other'] as const).find(
+    (name) => name === options.get('scene'),
+  )
+  const [reef, sky, ...plates] = await Promise.all(
+    [
+      REEF,
+      SKY,
+      STORM,
+      FALL,
+      DAWN,
+      ICE,
+      ...(mode === 'hybrid' || mode === 'paint' ? [POOL_ART, COAST_ART, OTHER_ART, ABYSS_ART] : []),
+    ].map(image),
+  )
+  const picker = el('benchmark') as HTMLSelectElement
+  picker.value = sample ?? ''
+  picker.onchange = () => {
+    if (picker.value) options.set('scene', picker.value)
+    else options.delete('scene')
+    location.hash = options.toString()
+    location.reload()
+  }
+  const view = scene(canvas, world, reef, sky, plates, mode),
     audio = sound(s)
   const keys = new Set<string>()
   let playing = false,
@@ -51,26 +80,30 @@ async function start() {
     el('thumb').style.transform = ''
   }
   const key = 'orcinus.v2.passage'
+  let bluefin = false
   let rescued = false
   let spiral = 0
   function rememberSpiral(value: number) {
     spiral = value
     try {
-      localStorage.setItem(key + '.spiral', String(value))
+      if (!sample) localStorage.setItem(key + '.spiral', String(value))
     } catch {}
   }
   let saved = 0,
     stage = -1,
     announced = 0
   try {
-    spiral = Number(localStorage.getItem(key + '.spiral'))
-    rescued = localStorage.getItem(key + '.seal') === '1'
-    const value = Number(localStorage.getItem(key))
-    if (Number.isInteger(value) && value > 0 && value <= 12) saved = value
+    if (!sample) {
+      spiral = Number(localStorage.getItem(key + '.spiral'))
+      bluefin = localStorage.getItem(key + '.bluefin') === '1'
+      rescued = localStorage.getItem(key + '.seal') === '1'
+      const value = Number(localStorage.getItem(key))
+      if (Number.isInteger(value) && value > 0 && value <= 12) saved = value
+    }
   } catch {}
   function title() {
-    el('begin').textContent = saved ? 'Continue' : 'Begin'
-    el('new').hidden = !saved
+    el('begin').textContent = sample ? 'Enter benchmark' : saved ? 'Continue' : 'Begin'
+    el('new').hidden = Boolean(sample) || !saved
   }
   function chapter() {
     stage = s[S.Stage]
@@ -83,7 +116,7 @@ async function start() {
     if (stage > saved) {
       saved = Math.min(stage, 12)
       try {
-        localStorage.setItem(key, String(saved))
+        if (!sample) localStorage.setItem(key, String(saved))
       } catch {}
     }
   }
@@ -106,13 +139,14 @@ async function start() {
     hint = text
     until = s[8] + seconds
   }
-  function begin(point = saved) {
+  function begin(point = sample ? samples[sample] : saved) {
     clear()
     playing = true
     menu = false
     gate = out = point > 0
     answered = point > 1
     world.resume(point)
+    if (point >= 3 && bluefin) s[150] = 1
     if (point >= 7 && spiral) {
       s[S.SpiralX] = 582
       if (spiral === 2) s[S.Shaft] = 5
@@ -145,10 +179,13 @@ async function start() {
   title()
   button.onclick = () => begin()
   el('new').onclick = () => {
+    if (sample) return
     rescued = false
+    bluefin = false
     rememberSpiral(0)
     saved = 0
     try {
+      localStorage.removeItem(key + '.bluefin')
       localStorage.removeItem(key + '.seal')
       localStorage.removeItem(key)
     } catch {}
@@ -244,6 +281,16 @@ async function start() {
       chapter()
       message(bearing(s), 3)
     }
+    if (s[S.Cue] === 15) message('Your companion dives to cut off the eastern channel', 3)
+    if (s[S.Cue] === 16) {
+      bluefin = true
+      try {
+        if (!sample) localStorage.setItem(key + '.bluefin', '1')
+      } catch {}
+      message('The bluefin turns into your jaws. Rise with your companion.', 4)
+    }
+    if (s[S.Cue] === 17) message('It slips beneath you. Wait in the western kelp and call.', 4)
+    if (s[S.Cue] === 18) message('The stone parts above you', 2)
     if (s[S.Cue] === 6) rememberSpiral(s[S.SpiralX] ? 1 : 0)
     if (s[S.Cue] === 14) rememberSpiral(2)
     if (s[S.Cue] === 14) message('A voice rises through the broken reef', 3)
@@ -252,7 +299,7 @@ async function start() {
     if (s[S.Cue] === 10) {
       rescued = true
       try {
-        localStorage.setItem(key + '.seal', '1')
+        if (!sample) localStorage.setItem(key + '.seal', '1')
       } catch {}
     }
     if (s[S.Cue] === 10) message('The seal slips free. Follow the current.', 3)

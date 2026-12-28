@@ -33,3 +33,15 @@ The first version dropped the spiral at the wall. Keeping it through the next en
 Blood now uses 152 doubles. Slots 144–149 hold shell position and speed, seal position and tap, and shaft age. Retry reconstructs entrances. The seal rescue, shell crossing and broken reef are stored alongside the chapter when local storage works. Partial drives and singer progress reset. Old chapter-only saves select the original route.
 
 Verification included 18 simulation tests with both full paths and incorrect pulse directions, standalone Chromium keyboard replay, pause, saved flags, reload, Continue and New journey. Gamepad and touch emulation reached the gate. One headless opening sample measured 45 fps at 1280×720 and 60 at 960×540. These checks establish reachability and local performance only.
+
+## The returning bluefin
+
+The shallow shoal still leads to the salmon. To try the alternative, answer the wild orca and dive into the western kelp under the shoal. Call below 22 m and wait about five seconds at the depth of the striped bluefin. Your partner has to reach the eastern edge before the fish does. Surge east through the fish as it turns. If it dives under you, circle west and try again. Surface and follow the other whale to the net.
+
+Below the second shelf of the Hollow Sea, meet the golden ray. A [striped apparition](apparition.jpg) appears here only after a successful deep hunt. Echo directly below it and launch upward a second later. Its passage briefly lets a fast strike [open the shelf](chimney.jpg) beneath the pink ray. Missing the timing restores the apparition. The original western route always works.
+
+Both hunts rejoin the same wreck and continue through Homecoming. A chapter save remembers the catch. Retry rebuilds the shelf and resets partial hunts. The visual benchmarks remain separate. The prior GitHub build is preserved at checkpoint/great-spiral.
+
+Blood owns the basin, pursuit, turn, impact and shelf collision. The 160-double interface reserves 150–155 for this encounter. Match split shelf spans in passage and coves. The existing floor sampler draws the new basin directly. The fish follows a fixed lane and dives on a missed ambush. An earlier instant reset concealed the escape. Kelp marks the approach and the slow approach suppresses flight west of the lane. Individual fronds have no collision. The return is an authored apparition, not a simulated ecosystem.
+
+Verification covers three complete input routes, an unsupported chase, a premature upward strike and browser replay with saved catch and reload. Assess whether a new player discovers the deep lane and times the second strike without reading these notes.

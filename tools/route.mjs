@@ -1,6 +1,6 @@
 // Drive using only directional buttons and actions. No writes to engine state.
 import assert from 'node:assert/strict'
-export function route(g, upper = false, counter = false) {
+export function route(g, upper = false, counter = false, kelp = false) {
   const { s } = g
   const actions = []
   function drive(k, shot = '') {
@@ -54,22 +54,32 @@ export function route(g, upper = false, counter = false) {
   drive('E', 'pen')
   east(48, 6, 'release')
   drive('RQ+')
-  east(66, 8, 'shoal')
-  for (let j = 0; !s[127] && j < 6; j++) {
-    if (j % 2 === 0) east(95, 8)
-    else
-      until(
-        () => s[0] < 59,
-        () => 'L+' + (s[1] > 9 ? 'U' : s[1] < 7 ? 'D' : ''),
-      )
+  if (kelp) {
+    go(64, 26)
+    drive('QB')
+    go(64, 36)
+    hold(55)
+    drive('R+', 'kelp')
+    until(() => s[150], 'R+', 36)
+    go(93, 7)
+  } else {
+    east(66, 8, 'shoal')
+    for (let j = 0; !s[127] && j < 6; j++) {
+      if (j % 2 === 0) east(95, 8)
+      else
+        until(
+          () => s[0] < 59,
+          () => 'L+' + (s[1] > 9 ? 'U' : s[1] < 7 ? 'D' : ''),
+        )
+    }
+    hold(26)
+    drive('QB', 'salmon')
+    hold(22)
+    until(
+      () => s[108] === 3,
+      () => (s[0] > 87 ? 'LU+' : s[0] < 83 ? 'RU+' : s[1] > 5 ? 'U+' : 'D+'),
+    )
   }
-  hold(26)
-  drive('QB', 'salmon')
-  hold(22)
-  until(
-    () => s[108] === 3,
-    () => (s[0] > 87 ? 'LU+' : s[0] < 83 ? 'RU+' : s[1] > 5 ? 'U+' : 'D+'),
-  )
   assert.equal(s[108], 3, 'hunt')
   east(111, 6)
   until(() => s[109] === 1, 'B')
@@ -126,9 +136,18 @@ export function route(g, upper = false, counter = false) {
   go(350, 97)
   go(374, 101)
   drive('QB')
-  go(350, 95)
-  go(350, 69)
+  if (kelp) {
+    go(380, 104)
+    drive('EB', 'apparition')
+    hold(11)
+    until(() => s[154] > 0, 'U+', 30)
+    drive('U+', 'chimney')
+  } else {
+    go(350, 95)
+    go(350, 69)
+  }
   go(384, 68)
+  hold(20)
   drive('EB')
   hold(23)
   assert.equal(s[44] + s[45] + s[46], 3)

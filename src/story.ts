@@ -21,6 +21,12 @@ export function bearing(s: Float64Array) {
   if (stage === 0) return 'Swim right toward the gate'
   if (stage === 1) return 'Answer the wild orca with a call'
   if (stage === 2) {
+    if (y > 21 && x < 111) {
+      if (!s[151]) return 'Call from the deep kelp to set an ambush'
+      if (x > 77 && s[153] <= 0) return 'Circle west below the bluefin'
+      if (s[22] < 32) return 'Wait in the kelp while your companion dives'
+      return 'Surge east at the striped bluefin as it turns'
+    }
     if (s[127] === 1) return 'Call again to turn the salmon toward the shallows'
     if (s[127] === 2)
       return x > 88
@@ -28,7 +34,7 @@ export function bearing(s: Float64Array) {
         : 'Surge east at the salmon just below the waves'
     if (x > 90) return 'Turn back toward the silver shoal'
     if (x < 60) return 'Follow the other orca to the right'
-    return 'Surge through the shoal as your companion turns it'
+    return 'Surge through the shoal or dive into the kelp below'
   }
   if (stage === 3) {
     if (x < 117) return 'Follow the other orca to the orange float'
@@ -48,6 +54,8 @@ export function bearing(s: Float64Array) {
     return 'Call beside the skull'
   }
   if (stage === 5) {
+    if (s[150] && s[46] && !s[154] && y > 85 && x > 365)
+      return s[155] < 101 ? 'Surge up in its wake' : 'Echo beneath the striped shadow'
     if (s[44] + s[45] + s[46] < 3) {
       if (y < 60)
         return x < 350

@@ -100,6 +100,12 @@ export function sound(s: Float64Array) {
       call(337, 6)
       voice(1200, 3600, 0.82, 0.3, 0.6, true)
     }
+    if (s[S.Cue] === 16 || s[S.Cue] === 18) {
+      voice(780, 90, 0.67, 0.4, 0, true)
+      voice(370, 1100, 0.8, 0.12, 0.17)
+    }
+    if (s[S.Cue] === 17 || (s[155] > 100.8 && s[155] < 101 && s[108] === 5))
+      voice(900, 140, 0.8, 0.17)
     if (s[S.Cue] === 11 || s[S.Cue] === 14) voice(240, 31, 1.6, 0.73, 0, true)
     if (s[S.Cue] === 12) voice(85, 510, 0.75, 0.26)
     if (s[S.Cue] === 13) voice(2400, 155, 0.57, 0.62, 0, true)

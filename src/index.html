@@ -310,6 +310,17 @@
     #bearing {
       color: #ffe4ab;
     }
+    #benchmark {
+      pointer-events: auto;
+      display: block;
+      margin: 9px auto 0;
+      padding: 5px 8px;
+      color: #e6e8df;
+      background: #0d222bd9;
+      border: 1px solid #9bb0ad54;
+      border-radius: 2px;
+      font: 11px Arial, sans-serif;
+    }
     #new {
       display: block;
       margin: auto;
@@ -366,6 +377,13 @@
     </div>
     <div>
       <button id="begin" disabled>Loading</button><button id="new" hidden>New journey</button>
+      <select id="benchmark" aria-label="Visual benchmarks">
+        <option value="">Campaign</option>
+        <option value="pool">The Pool</option>
+        <option value="coast">The Living Coast</option>
+        <option value="abyss">The Abyss</option>
+        <option value="other">The Other Sea</option>
+      </select>
     </div>
   </section>
   <div id="bar">
