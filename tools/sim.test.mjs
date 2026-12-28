@@ -194,3 +194,9 @@ test('breathing resumes on the living side of the ice passage', () => {
   go(600)
   assert.ok(s[6] < 0.96)
 })
+test('upper storm path skips the snare', () => {
+  const g = game()
+  route(g, true)
+  assert.equal(g.s[43], 0)
+  assert.ok(g.s[0] >= 234)
+})

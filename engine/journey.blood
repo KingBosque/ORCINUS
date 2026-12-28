@@ -28,11 +28,15 @@ fn recover(mut s: [f64], stage: f64) {
     }
     if stage >= 6.0 {
         s[0] = 465.0
+        s[44] = 1.0
+        s[45] = 1.0
+        s[46] = 1.0
         s[114] = 1.0
         s[115] = 1.0
     }
     if stage >= 7.0 { s[0] = 566.0 }
-    if stage >= 8.0 { s[0] = 630.0 }
+    if stage >= 8.0 { s[138] = 1.0
+        s[0] = 630.0 }
     if stage >= 9.0 {
         s[0] = 710.0
         s[1] = 0.4
@@ -78,6 +82,12 @@ fn veil(mut s: [f64], x: f64, y: f64, r: f64, at: f64, gap: f64, open: f64) {
 
 fn passage(mut s: [f64], x: f64, y: f64, r: f64) {
     if s[109] < 1.0 { contact(mut s,-1.0,0.0,x+r-116.0) }
+    shelf(mut s,x,y,r,168.0,201.0,10.0,32.0)
+    shelf(mut s,x,y,r,207.0,224.0,32.0,38.0)
+    if s[43] == 0.0 && y > 31.0 && s[0] < 171.0 && s[0] > 165.0 { contact(mut s,-1.0,0.0,x+r-170.0) }
+    shelf(mut s,x,y,r,349.0,377.0,49.0,61.0)
+    shelf(mut s,x,y,r,360.0,393.0,77.0,84.0)
+    shelf(mut s,x,y,r,564.0,601.0,58.0,67.0)
     overhead(mut s,x,y,r,141.0,159.0,17.0)
     overhead(mut s,x,y,r,211.0,230.0,21.0)
     if s[111] == 0.0 { contact(mut s,-1.0,0.0,x+r-310.0) }
@@ -115,7 +125,7 @@ fn journey(mut s: [f64], dt: f64) {
             s[112] = 2.0
         }
         if s[19] == 6.0 {
-            if s[17] == 402.0 { s[114] = 1.0 }
+            if s[17] == 402.0 { if s[44]+s[45]+s[46] == 3.0 { s[114] = 1.0 } }
             else { s[115] = 1.0 }
             s[112] = 3.0
         }
@@ -130,7 +140,7 @@ fn journey(mut s: [f64], dt: f64) {
     if stage == 6.0 { pursuit(mut s,dt) }
     if stage >= 7.0 {
         s[125] += dt
-        if stage == 7.0 && x > 595.0 && s[20] == 0.0 {
+        if stage == 7.0 && s[138] == 1.0 && x > 595.0 && y < 56.0 && s[20] == 0.0 {
             s[108] = 8.0
             s[112] = 7.0
             s[126] = 0.0
@@ -138,6 +148,7 @@ fn journey(mut s: [f64], dt: f64) {
         if stage == 8.0 { s[126] += dt }
     }
     if stage >= 8.0 { homeward(mut s,dt) }
+    depths(mut s,dt)
     // An off-axis response beneath the pen returns at the skeleton.
     if x < 33.0 && s[16] > 1.12 && s[16] <= 1.12+dt { s[113] = 0.0 }
 }
@@ -249,4 +260,85 @@ fn homeward(mut s: [f64], dt: f64) {
             if s[137] > 3.0 { s[137] = 0.0 }
         }
     }
+}
+
+fn shelf(mut s: [f64], x: f64, y: f64, r: f64, a: f64, b: f64, top: f64, bottom: f64) {
+    if x+r <= a || x-r >= b || y+r <= top || y-r >= bottom { return }
+    let up = y+r-top
+    if up < bottom-y+r && up < x+r-a && up < b-x+r {
+        contact(mut s,0.0,-1.0,up)
+    } else { overhead(mut s,x,y,r,a,b,bottom) }
+}
+
+// 43 seal release age, 44..46 ray bonds, 47 trust, 138 lost singer,
+// 139..140 singer position, 141 pulse age, 142..143 gathering point.
+fn depths(mut s: [f64], dt: f64) {
+    let x = s[0]
+    let y = s[1]
+    let speed = length(s[2],s[3])
+    s[141] += dt
+    if s[108] == 2.0 && s[127] > 0.0 {
+        if s[20] == 0.0 { s[127] = 2.0 }
+        if s[127] == 2.0 {
+            s[133] += (85.0-s[133])*dt*1.5
+            s[134] += (5.0-s[134])*dt*1.5
+            if length(x-85.0,y-5.0) < 14.0 && speed > 7.0 && length(x-s[133],y-s[134]) < 3.4 {
+                s[108] = 3.0
+                s[42] = 12.0
+                s[112] = 1.0
+                s[25] = -0.33
+            }
+        } else {
+            s[133] = 98.0+8.0*std.f64.sin(s[8]*1.4)
+            s[134] = 13.0+2.0*std.f64.cos(s[8]*2.8)
+        }
+    }
+    if s[43] > 0.0 { s[43] += dt }
+    if s[43] == 0.0 && length(x-158.0,y-39.0) < 4.3 && speed > 7.0 {
+        s[43] = dt
+        s[112] = 10.0
+        s[29] = speed
+    }
+    if s[108] == 5.0 {
+        if s[44] == 0.0 && length(x-384.0,y-68.0) < 7.0 && s[16] < 1.0 {
+            s[44] = 1.0
+            s[112] = 3.0
+        }
+        if s[45] == 0.0 {
+            if length(x-342.0,y-72.0) < 6.0 && speed < 2.0 {
+                s[47] = sat(s[47]+dt*0.5)
+                if s[47] == 1.0 { s[45] = 1.0
+                    s[112] = 3.0 }
+            } else { s[47] = 0.0 }
+        }
+        if s[46] == 0.0 && length(x-374.0,y-101.0) < 9.0 && s[20] == 0.0 {
+            s[46] = 1.0
+            s[112] = 3.0
+        }
+    }
+    if s[108] == 7.0 {
+        if s[138] == 0.0 {
+            s[139] = 582.0+4.0*std.f64.sin(s[8])
+            s[140] = 89.0
+            if length(x-s[139],y-89.0) < 11.0 && s[20] == 0.0 {
+                s[138] = 0.5
+                s[112] = 3.0
+            }
+        } else if s[138] < 1.0 {
+            if s[20] == 0.0 && length(x-s[139],y-s[140]) < 32.0 {
+                s[142] = x
+                s[143] = y
+            }
+            if s[142] > 0.0 {
+                s[139] += std.f64.clamp(s[142]-s[139],-8.0,8.0)*dt
+                s[140] += std.f64.clamp(s[143]-s[140],-8.0,8.0)*dt
+                if s[139] < 604.0 && s[140] < 70.0 { s[140] = 70.0 }
+                if s[139] > 603.0 && s[140] < 55.0 {
+                    s[138] = 1.0
+                    s[112] = 3.0
+                }
+            }
+        }
+    }
+    if s[112] == 3.0 { s[141] = 0.0 }
 }

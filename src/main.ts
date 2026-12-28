@@ -226,7 +226,9 @@ async function start() {
       chapter()
       message(bearing(s), 3)
     }
-    if (s[S.Cue] === 1) message('The shoal scatters. Your companion turns east.', 3)
+    if (s[S.Cue] === 10) message('The seal slips free. Follow the current.', 3)
+    if (s[S.Cue] === 1 && s[127] === 1) message('A salmon breaks away. Call your companion.', 4)
+    else if (s[S.Cue] === 1) message('The shoal scatters. Your companion turns east.', 3)
     if (s[S.Cue] === 2) message('The call from beneath the pen', 3)
     if (s[S.Cue] === 5) message('Leave the line of its charge', 1.45)
     if (s[S.Cue] === 6) message('The amber breaks', 2)

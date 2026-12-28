@@ -191,8 +191,14 @@ export function scene(
     }
     c.globalAlpha = 1
     const fog = c.createLinearGradient(0, 0, 0, H)
-    fog.addColorStop(0, `rgba(0,34,68,${0.09 + deep * (1 - fall * 0.64 - dawn * 0.32) * 0.9})`)
-    fog.addColorStop(1, `rgba(1,16,40,${0.26 + deep * (1 - fall * 0.62 - dawn * 0.36) * 0.73})`)
+    fog.addColorStop(
+      0,
+      `rgba(0,34,68,${0.09 + deep * (1 - storm * 0.48 - fall * 0.64 - dawn * 0.32) * 0.9})`,
+    )
+    fog.addColorStop(
+      1,
+      `rgba(1,16,40,${0.26 + deep * (1 - storm * 0.48 - fall * 0.62 - dawn * 0.36) * 0.73})`,
+    )
     c.fillStyle = fog
     c.fillRect(0, 0, w, H)
     if (deep && !dawn) {
@@ -276,8 +282,8 @@ export function scene(
       c.beginPath()
       c.moveTo(j - 0.05, y)
       c.lineTo(j + 1.05, z)
-      c.lineTo(j + 1.05, 90)
-      c.lineTo(j - 0.05, 90)
+      c.lineTo(j + 1.05, 140)
+      c.lineTo(j - 0.05, 140)
       c.fill()
       for (let k = 0; k < 4; k++) {
         const r = noise(j * 8 + k),

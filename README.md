@@ -7,6 +7,14 @@ Save the HTML file and open it in a modern browser. The whole game runs offline.
 
 ![The broken coast](docs/storm.jpg)
 
+## The hidden passages
+
+Four chapters have expanded since [Homecoming](https://github.com/KingBosque/ORCINUS/tree/checkpoint/homecoming). Choose **New journey** if Continue takes you past them. The Returning Fish has a second quarry. The storm now has two routes, and a deep nursery under the Hollow Sea rewards listening and stillness. A lone singer beneath the Far Shoal needs help reaching the migration.
+
+![Turning the salmon](docs/salmon.jpg)
+
+[Route and verification notes](docs/PASSAGES.md) · [Download the Homecoming checkpoint](https://github.com/KingBosque/ORCINUS/raw/425ce828b19d5c3ce6b30ccc4c690a3218aad728/build/ORCINUS.html)
+
 ## The first journey
 
 An orca raised behind a gate has to learn how to follow another animal. A call from beneath the pen follows you into the ocean.
@@ -33,7 +41,7 @@ Touch devices get a stick and four buttons. Pause for guidance, a steadier camer
 
 [Release](docs/release.jpg) · [The Returning Fish](docs/shoal.jpg) · [The Whale Fall](docs/bones.jpg) · [The Ancient Waters](docs/hunter.jpg) · [Under the Ice](docs/escort.jpg)
 
-[Campaign notes, spoilers and verification](docs/CAMPAIGN.md) · [Download the original Pool](https://github.com/KingBosque/ORCINUS/raw/aaf592decdad818bbe9093a0f1446d8f06036fb9/build/ORCINUS.html)
+[Original Homecoming notes](docs/CAMPAIGN.md) · [Download the original Pool](https://github.com/KingBosque/ORCINUS/raw/aaf592decdad818bbe9093a0f1446d8f06036fb9/build/ORCINUS.html)
 
 ## Build from source
 
@@ -59,6 +67,6 @@ node tools/input.mjs
 node tools/performance.mjs
 ```
 
-The comparison builds three temporary controller variants. Inspection replays a keyboard route, **refreshing its JPEG captures** in `docs/`. Use `npm run inspect -- --check` for a replay without changing screenshots. Input checks emulate a gamepad and touchscreen. The frame sampler runs both detail settings in headless Chromium.
+The comparison builds three temporary controller variants. Inspection replays a keyboard route, **refreshing the four expanded encounter captures** in `docs/`. Use `npm run inspect -- --check` for a replay without changing screenshots. Input checks emulate a gamepad and touchscreen. The frame sampler runs both detail settings in headless Chromium.
 
 The simulation source is in [engine](engine). The adapter and named state slots are in [src/sim.ts](src/sim.ts). The new encounters live in [journey.blood](engine/journey.blood). Presentation is split across [animal](src/orca.ts), [scene](src/scene.ts), [landmarks and creatures](src/voyage.ts), [audio](src/audio.ts) and [input and menus](src/main.ts). The art was created for ORCINUS. The six backdrop paintings were generated with OpenAI image generation. The animals, logo, kelp, light, particles and sound effects are procedural.

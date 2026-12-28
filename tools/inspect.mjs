@@ -50,7 +50,10 @@ try {
   })
   await p.goto(pathToFileURL(resolve('build/ORCINUS.html')).href)
   await p.waitForSelector('#begin:enabled', { timeout: 6000 })
-  const shot = (name) => process.argv.includes('--check') ? undefined : p.screenshot({ path: 'docs/' + name + '.jpg', quality: 89 })
+  const shot = (name) =>
+    process.argv.includes('--check') || !['seal', 'nursery', 'singer', 'salmon'].includes(name)
+      ? undefined
+      : p.screenshot({ path: 'docs/' + name + '.jpg', quality: 89 })
   await p.evaluate(() => window.run(''))
   await shot('title')
   await p.evaluate(() => document.querySelector('#begin').click())
@@ -74,8 +77,8 @@ try {
   })
   assert.match(await p.locator('#chapter').textContent(), /Homecoming/)
   await p.keyboard.press('Escape')
-  await p.locator('#quit').evaluate(b=>b.click())
-  await p.locator('#new').evaluate(b=>b.click())
+  await p.locator('#quit').evaluate((b) => b.click())
+  await p.locator('#new').evaluate((b) => b.click())
   assert.match(await p.locator('#chapter').textContent(), /Behind Glass/)
   assert.deepEqual(errors, [])
   console.log('Full keyboard route, pause and reload passed')

@@ -191,6 +191,7 @@ function hunter(c: C, s: Float64Array, t: number) {
 }
 
 export function landmarks(c: C, world: World, left: number, right: number, t: number) {
+  coves(c, world.s, left, right, t)
   const { s, roof, floor } = world
   const x = s[0],
     y = s[1],
@@ -415,4 +416,96 @@ function iceShelf(c: C, s: Float64Array, left: number, right: number, t: number)
     path(c, 'M862 -3L868 -7H960V39H862Z', '#0b2839')
     path(c, 'M862 -3L868 -7H960V-1H862Z', '#add0da')
   }
+}
+
+function coves(c: C, s: Float64Array, left: number, right: number, t: number) {
+  c.save()
+  for (const [a, b, y, h] of [
+    [168, 201, 10, 22],
+    [207, 224, 32, 6],
+    [349, 377, 49, 12],
+    [360, 393, 77, 7],
+    [564, 601, 58, 9],
+  ]) {
+    if (a > right || b < left) continue
+    const g = c.createLinearGradient(0, y, 0, y + h)
+    g.addColorStop(0, '#388787')
+    g.addColorStop(0.18, '#163449')
+    g.addColorStop(0.7, '#061426')
+    g.addColorStop(1, '#344766')
+    path(c, `M${a} ${y + 1}l1 -1H${b - 1}l1 1v${h - 2}l-1 1H${a + 1}l-1 -1Z`, g)
+    for (let j = a + 1; j < b; j++) {
+      const u = sin(j * 42)
+      path(c, `M${j} ${y}l.85 ${1 + u}l-.53 2l-1 -2Z`, '#76dcd62c')
+      line(c, `M${j} ${y + h - 0.3}q${u} .8 ${u * 0.45} ${1.1 + u}`, '#91ebe582', 0.07)
+      dot(c, j + u * 0.45, y + h + 0.8 + u, 0.08, '#95ffff')
+    }
+  }
+  if (s[108] === 2 && s[127]) {
+    c.save()
+    c.translate(s[133], s[134])
+    c.scale(s[127] === 2 ? -1 : Math.sign(cos(s[8] * 1.4)), 1)
+    halo(c, 0, 0, 3, '#ffbc6587')
+    path(c, 'M1.3 0Q.42 -.73 -1 0Q.3 .65 1.3 0', '#e76444')
+    path(c, 'M1.3 0Q.8 .03 .64 -.25L.88 .19Z', '#21504b')
+    path(c, 'M-.8 0L-1.5 -.38L-1.4 .4Z', '#d6ac71')
+    dot(c, 1, -0.06, 0.055, '#fffad6')
+    c.restore()
+  }
+  if (left < 183 && right > 137) {
+    if (!s[43]) {
+      line(c, 'M170 32V52M170 39H158', '#fcb452', 0.16)
+      for (let j = 32; j < 52; j++) line(c, `M169 ${j}l2 1l-2 1`, '#bccdd9', 0.08)
+      halo(c, 158, 39, 4, '#ffb743bc')
+      dot(c, 158, 39, 0.65, '#f68c36')
+    }
+    const k = min(s[43], 6)
+    c.save()
+    c.translate(154 + 3 * k, 39 + sin(t * 2) - k * 0.66)
+    c.rotate(0.13 * sin(t))
+    path(c, 'M1 -.3Q-.7 -1 -2 0L-2.6 -.3L-2.4 .39L-2 .15Q-.2 1 1 .35Z', '#9cb7c0')
+    dot(c, 1, 0, 0.53, '#c4d6cf')
+    dot(c, 1.18, -0.13, 0.105, '#05182a')
+    path(c, 'M0 .21Q-.1 1 -.85 1L-.46 .2Z', '#475c73')
+    c.restore()
+  }
+  if (right > 325 && left < 416) {
+    for (const [j, a, b, color] of [
+      [44, 384, 68, '#ff96b6'],
+      [45, 342, 72, '#75edff'],
+      [46, 374, 101, '#ffca69'],
+    ] as const) {
+      const x = s[j] ? s[0] - 5 - (j - 44) * 3 : a + sin(t) * 1.2
+      const y = s[j] ? s[1] + 2 * sin(t + j * 2) : b + sin(t * 1.7)
+      c.save()
+      c.translate(x, y)
+      c.scale(s[j] ? 0.56 : 1, s[j] ? 0.56 : 1)
+      halo(c, 0, 0, 8, color + '88')
+      const v = sin(t * 2 + j) * 1.6
+      line(c, `M0 0q-4 1 -7 ${sin(t)}`, color, 0.085)
+      path(c, `M-2 0Q-1 -1 -2 ${v - 2}Q1 -1 2 0Q0 1 -2 ${v + 2}Z`, color)
+      path(c, 'M-2 0Q0 -1 2 0Q0 1 -2 0', '#ffffffaa')
+      dot(c, 1.4, -0.09, 0.12, '#142333')
+      if (!s[j]) wave(c, 0, 0, j === 45 ? 5 * (1 - s[47]) : (t * 2) % 6, color)
+      c.restore()
+    }
+  }
+  if (right > 558 && left < 647 && s[108] === 7 && s[138] < 1) {
+    const x = s[139],
+      y = s[140]
+    halo(c, x, y, 7, '#ffb948a5')
+    orca(c, x, y, 0.92, 1, -0.1, t * 3, 0.46, 0, 0, 1)
+    for (let i = 0; i < 3; i++) wave(c, x, y, (s[8] % 4) * 10 - i * 2, '#ffeabe89')
+    const d = Math.hypot(x - s[0], y - s[1])
+    if (d > 12)
+      wave(
+        c,
+        s[0] + ((x - s[0]) * 10) / d,
+        s[1] + ((y - s[1]) * 10) / d,
+        1 + sin(t * 4) * 0.45,
+        '#fff6bf',
+      )
+    if (s[142]) halo(c, s[142], s[143], 3, '#fffcd489')
+  }
+  c.restore()
 }

@@ -1,6 +1,6 @@
 // Drive using only directional buttons and actions. No writes to engine state.
 import assert from 'node:assert/strict'
-export function route(g) {
+export function route(g, upper = false) {
   const { s } = g
   const actions = []
   function drive(k, shot = '') {
@@ -55,7 +55,7 @@ export function route(g) {
   east(48, 6, 'release')
   drive('RQ+')
   east(66, 8, 'shoal')
-  for (let j = 0; s[108] < 3 && j < 6; j++) {
+  for (let j = 0; !s[127] && j < 6; j++) {
     if (j % 2 === 0) east(95, 8)
     else
       until(
@@ -63,15 +63,50 @@ export function route(g) {
         () => 'L+' + (s[1] > 9 ? 'U' : s[1] < 7 ? 'D' : ''),
       )
   }
+  hold(26)
+  drive('QB', 'salmon')
+  hold(22)
+  until(
+    () => s[108] === 3,
+    () => (s[0] > 87 ? 'LU+' : s[0] < 83 ? 'RU+' : s[1] > 5 ? 'U+' : 'D+'),
+  )
   assert.equal(s[108], 3, 'hunt')
   east(111, 6)
   until(() => s[109] === 1, 'B')
   east(129, 14, 'storm')
   drive('RE+')
-  east(160, 22, 'wreck')
-  east(186, 4)
-  east(201, 14)
-  east(233, 25)
+  function go(x, y) {
+    until(
+      () => Math.hypot(x - s[0], y - s[1]) < 2.1,
+      () => {
+        const dx = x - s[0] - 0.2 * s[2],
+          dy = y - s[1] - 0.2 * s[3]
+        return (
+          (Math.abs(dx) > 1 ? (dx > 0 ? 'R' : 'L') : '') +
+          (Math.abs(dy) > 1 ? (dy > 0 ? 'D' : 'U') : '') +
+          (Math.hypot(dx, dy) > 5 ? '+' : '')
+        )
+      },
+    )
+    hold(6)
+  }
+  if (upper) {
+    east(162, 22)
+    until(() => s[1] < 5, 'RU+')
+    east(190, 4)
+    east(206, 18)
+    east(234, 25)
+  } else {
+    east(153, 23)
+    until(
+      () => s[43] > 0,
+      () => (s[0] < 155 ? 'RD+' : 'D+'),
+    )
+    drive('B', 'seal')
+    east(222, 44)
+    east(235, 29)
+  }
+  if (upper) return actions
   east(256, 3)
   until(() => s[1] < 0.6, 'U')
   hold(6)
@@ -85,6 +120,19 @@ export function route(g) {
   drive('QB')
   hold(7)
   east(332, 51, 'crossing')
+  go(342, 72)
+  hold(24)
+  drive('B', 'nursery')
+  go(350, 97)
+  go(374, 101)
+  drive('QB')
+  go(350, 95)
+  go(350, 69)
+  go(384, 68)
+  drive('EB')
+  hold(23)
+  assert.equal(s[44] + s[45] + s[46], 3)
+  go(390, 36)
   east(392, 36, 'ocean')
   drive('EB')
   hold(9)
@@ -109,7 +157,21 @@ export function route(g) {
     }
   }
   assert.equal(s[108], 7, 'shatter')
-  east(605, 44)
+  go(614, 46)
+  go(614, 80)
+  go(583, 89)
+  drive('QB', 'singer')
+  hold(25)
+  go(607, 82)
+  drive('QB')
+  hold(40)
+  go(613, 65)
+  drive('QB')
+  hold(32)
+  go(613, 46)
+  drive('QB')
+  hold(30)
+  assert.equal(s[138], 1)
   drive('QB')
   hold(35)
   drive('B', 'migration')
