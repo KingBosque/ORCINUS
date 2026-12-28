@@ -67,12 +67,25 @@ export function bearing(s: Float64Array) {
     return s[S.Second] ? 'Dive through the lower opening' : 'Sound the second curtain'
   }
   if (stage === 6) {
+    if (s[S.Hunt] === 4) {
+      const dx = x - s[S.SpiralX]
+      if (dx > 0) return 'Swim left past the great spiral'
+      if (dx < -16 || Math.abs(y - 43) > 8)
+        return 'Find the great spiral at the depth of the amber seam'
+      return 'Ping from behind to drive the spiral through the amber'
+    }
     if (x < 490) return 'Follow the spiral shells east'
-    if (s[S.Hunt] === 1) return 'Dive or rise out of its path'
+    if (s[S.Hunt] === 1) return 'Dodge or surge head-on into its jaws'
     if (s[S.Hunt] === 2) return ''
     if (x < 529) return 'Draw the hunter toward the amber wall'
     return 'Call near the wall, then dodge its charge'
   }
+  if (stage === 7 && !s[138] && s[S.SpiralX] && y < 58 && x < 602)
+    return s[S.Shaft]
+      ? 'Dive down the shaft to the golden voice'
+      : 'Follow the spiral over the reef. Ping from above.'
+  if (stage === 7 && s[S.Shaft] && s[138] === 0.5 && x > 575 && x < 589)
+    return 'Call the singer straight up the shaft in short stages'
   if (stage === 7 && !s[138])
     return y < 68
       ? 'Dive beyond the eastern tip of the reef'
@@ -86,6 +99,8 @@ export function bearing(s: Float64Array) {
   if (stage === 7) return x < 595 ? 'Follow the returning voices' : 'Call to the passing pod'
   if (stage === 8) return 'Follow the migration east into the light'
   if (stage === 9) {
+    if (s[S.SealTap] > 0 && x > 746 && x < 762) return 'Swim up through the weakened ice'
+    if (s[43] && !s[S.SealTap] && x > 728 && x < 762) return 'Call to the seal beneath the ice'
     if (x < 738) return 'Dive under the ice toward the calf'
     if (x > 762) return 'Return to the calf beneath the thin ice'
     if (x < 749) return 'Find the fracture above the calf'

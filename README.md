@@ -7,6 +7,14 @@ Save the HTML file and open it in a modern browser. The whole game runs offline.
 
 ![The broken coast](docs/storm.jpg)
 
+## The great spiral
+
+In the Ancient Waters, dodge the armored hunter or turn and surge into its charge. Listen for what moves behind it. The way you break the amber can change how you reach the lost singer. If you freed the seal in the wreck, look for its orange mark under the ice and call.
+
+![Facing the charge](docs/counter.jpg)
+
+[Encounter notes and spoilers](docs/PASSAGES.md#the-great-spiral) · [Previous playable checkpoint](https://github.com/KingBosque/ORCINUS/raw/0c56f5bc39d8c82de7d62d8a74f553096a73787b/build/ORCINUS.html)
+
 ## The hidden passages
 
 Four chapters have expanded since [Homecoming](https://github.com/KingBosque/ORCINUS/tree/checkpoint/homecoming). Choose **New journey** if Continue takes you past them. The Returning Fish has a second quarry. The storm now has two routes, and a deep nursery under the Hollow Sea rewards listening and stillness. A lone singer beneath the Far Shoal needs help reaching the migration.

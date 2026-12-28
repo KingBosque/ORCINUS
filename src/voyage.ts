@@ -170,7 +170,12 @@ function hunter(c: C, s: Float64Array, t: number) {
   }
   c.translate(x, y)
   if (hunt === 2) c.rotate(Math.atan2(s[S.ChargeY], s[S.ChargeX]))
-  if (hunt === 3) c.scale(-1, 1)
+  if (hunt === 4 && s[S.HuntTime] < 0.6) {
+    const k = s[S.HuntTime] / 0.6
+    halo(c, 5 + k * 10, 0, 10 * (1 - k), '#fffccddd')
+    wave(c, 5 + k * 10, 0, 1 + k * 9, '#fff5c3')
+    c.scale(cos(PI * k), 1)
+  } else if (hunt >= 3) c.scale(-1, 1)
   const u = sin(t * (hunt === 2 ? 14 : 5))
   const jaw = hunt === 1 || hunt === 2 ? 1.1 : 0.24
   path(c, `M-5 0L-9 ${-3 + u} Q-7 0 -9 ${3 + u} L-4 .6Z`, '#351f3d')
@@ -286,7 +291,38 @@ export function landmarks(c: C, world: World, left: number, right: number, t: nu
       ammonite(c, a, b, 0.33 + 0.75 * abs(sin(j * 2)), t + j)
     }
   }
-  if (right > 485 && stage >= 6 && stage < 7) hunter(c, s, t)
+  if (stage === 6) {
+    const x = s[S.SpiralX] || 499,
+      v = s[S.SpiralSpeed]
+    c.save()
+    if (s[S.Hunt] !== 4) c.globalAlpha = 0.28
+    halo(c, x, 43, 11, '#ffbf61aa')
+    for (let j = 0; j < 32; j++) {
+      const k = (t * 1.7 + j / 32) % 1
+      dot(c, x - v * k, 43 + sin(j * 27) * (1 + k * 3), 0.12 * (1 - k), '#fff4ca')
+    }
+    ammonite(c, x, 43, 4.1, t)
+    if (s[S.Hunt] === 4 && s[16] < 0.9) wave(c, x, 43, 4 + s[16] * 5, '#fff8ce')
+    c.restore()
+    if (s[S.Hunt] !== 4 || s[S.HuntTime] < 3) hunter(c, s, t)
+  }
+  if (stage === 7 && s[S.SpiralX] && s[S.Shaft] < 4) {
+    const k = s[S.Shaft],
+      x = s[S.SpiralX],
+      y = 43 + min(34, k * 22)
+    c.save()
+    c.globalAlpha = sat(4 - k)
+    halo(c, x, y, 10, '#ffbd6ba8')
+    ammonite(c, x, y, 4.1, t)
+    if (k > 0) {
+      for (let j = 0; j < 48; j++) {
+        const a = x + sin(j * 18) * (8 + k * 3),
+          b = 58 + (j % 9) + k * k * (1 + (j % 4))
+        path(c, `M${a} ${b}l1 -1l1 2l-2 1Z`, j % 2 ? '#287379' : '#10324a')
+      }
+    }
+    c.restore()
+  }
   if (right > 541 && left < 576) {
     const d = s[S.Shatter]
     if (d < 2.5) {
@@ -354,7 +390,19 @@ function iceShelf(c: C, s: Float64Array, left: number, right: number, t: number)
     }
   }
   if (stage < 10) {
-    const echo = s[19] === 8 && s[16] < 2
+    if (stage === 9 && s[S.SealX]) {
+      c.save()
+      c.translate(s[S.SealX], s[S.SealY])
+      halo(c, 0, 0, 2.7, '#ffbb62ad')
+      c.rotate(s[S.SealY] < 10 ? -1.1 : 0.16 * sin(5 * t))
+      seal(c)
+      c.restore()
+      if (s[S.SealTap] > 0) {
+        line(c, 'M749 0L752 1L753 3L757 .1L760 3', '#ffffff', 0.24)
+        wave(c, 753, 3, 1 + ((t * 3) % 5), '#ffecaa')
+      }
+    }
+    const echo = (s[19] === 8 && s[16] < 2) || s[S.SealTap] > 0
     halo(c, 755, 3, echo ? 8 : 4, '#fff9b6bd')
     line(
       c,
@@ -425,7 +473,12 @@ function coves(c: C, s: Float64Array, left: number, right: number, t: number) {
     [207, 224, 32, 6],
     [349, 377, 49, 12],
     [360, 393, 77, 7],
-    [564, 601, 58, 9],
+    ...(s[S.Shaft]
+      ? [
+          [564, 573, 58, 9],
+          [591, 601, 58, 9],
+        ]
+      : [[564, 601, 58, 9]]),
   ]) {
     if (a > right || b < left) continue
     const g = c.createLinearGradient(0, y, 0, y + h)
@@ -463,10 +516,7 @@ function coves(c: C, s: Float64Array, left: number, right: number, t: number) {
     c.save()
     c.translate(154 + 3 * k, 39 + sin(t * 2) - k * 0.66)
     c.rotate(0.13 * sin(t))
-    path(c, 'M1 -.3Q-.7 -1 -2 0L-2.6 -.3L-2.4 .39L-2 .15Q-.2 1 1 .35Z', '#9cb7c0')
-    dot(c, 1, 0, 0.53, '#c4d6cf')
-    dot(c, 1.18, -0.13, 0.105, '#05182a')
-    path(c, 'M0 .21Q-.1 1 -.85 1L-.46 .2Z', '#475c73')
+    seal(c)
     c.restore()
   }
   if (right > 325 && left < 416) {
@@ -508,4 +558,12 @@ function coves(c: C, s: Float64Array, left: number, right: number, t: number) {
     if (s[142]) halo(c, s[142], s[143], 3, '#fffcd489')
   }
   c.restore()
+}
+
+function seal(c: C) {
+  path(c, 'M1 -.3Q-.7 -1 -2 0L-2.6 -.3L-2.4 .39L-2 .15Q-.2 1 1 .35Z', '#9cb7c0')
+  dot(c, 1, 0, 0.53, '#c4d6cf')
+  dot(c, 1.18, -0.13, 0.105, '#05182a')
+  path(c, 'M0 .21Q-.1 1 -.85 1L-.46 .2Z', '#475c73')
+  line(c, 'M-.3 -.45L-.5 .45', '#ffb657', 0.16)
 }

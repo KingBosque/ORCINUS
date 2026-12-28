@@ -51,10 +51,20 @@ async function start() {
     el('thumb').style.transform = ''
   }
   const key = 'orcinus.v2.passage'
+  let rescued = false
+  let spiral = 0
+  function rememberSpiral(value: number) {
+    spiral = value
+    try {
+      localStorage.setItem(key + '.spiral', String(value))
+    } catch {}
+  }
   let saved = 0,
     stage = -1,
     announced = 0
   try {
+    spiral = Number(localStorage.getItem(key + '.spiral'))
+    rescued = localStorage.getItem(key + '.seal') === '1'
     const value = Number(localStorage.getItem(key))
     if (Number.isInteger(value) && value > 0 && value <= 12) saved = value
   } catch {}
@@ -103,6 +113,11 @@ async function start() {
     gate = out = point > 0
     answered = point > 1
     world.resume(point)
+    if (point >= 7 && spiral) {
+      s[S.SpiralX] = 582
+      if (spiral === 2) s[S.Shaft] = 5
+    }
+    if (rescued && point >= 3) s[43] = 7
     chapter()
     view.reset()
     show()
@@ -130,8 +145,11 @@ async function start() {
   title()
   button.onclick = () => begin()
   el('new').onclick = () => {
+    rescued = false
+    rememberSpiral(0)
     saved = 0
     try {
+      localStorage.removeItem(key + '.seal')
       localStorage.removeItem(key)
     } catch {}
     begin(0)
@@ -226,11 +244,22 @@ async function start() {
       chapter()
       message(bearing(s), 3)
     }
+    if (s[S.Cue] === 6) rememberSpiral(s[S.SpiralX] ? 1 : 0)
+    if (s[S.Cue] === 14) rememberSpiral(2)
+    if (s[S.Cue] === 14) message('A voice rises through the broken reef', 3)
+    if (s[S.Cue] === 11) message('The hunter flees. A great spiral stirs to the left.', 4)
+    if (s[S.Cue] === 13) message('The ice gives a little. Swim up through the crack.', 4)
+    if (s[S.Cue] === 10) {
+      rescued = true
+      try {
+        localStorage.setItem(key + '.seal', '1')
+      } catch {}
+    }
     if (s[S.Cue] === 10) message('The seal slips free. Follow the current.', 3)
     if (s[S.Cue] === 1 && s[127] === 1) message('A salmon breaks away. Call your companion.', 4)
     else if (s[S.Cue] === 1) message('The shoal scatters. Your companion turns east.', 3)
     if (s[S.Cue] === 2) message('The call from beneath the pen', 3)
-    if (s[S.Cue] === 5) message('Leave the line of its charge', 1.45)
+    if (s[S.Cue] === 5) message('Dodge or surge head-on into its jaws', 1.45)
     if (s[S.Cue] === 6) message('The amber breaks', 2)
     if (s[S.Cue] === 7) message('The pod turns toward the rising light', 4)
     if (s[S.Cue] === 8) message('A little breath beside your own', 2.5)

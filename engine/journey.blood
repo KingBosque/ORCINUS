@@ -87,7 +87,10 @@ fn passage(mut s: [f64], x: f64, y: f64, r: f64) {
     if s[43] == 0.0 && y > 31.0 && s[0] < 171.0 && s[0] > 165.0 { contact(mut s,-1.0,0.0,x+r-170.0) }
     shelf(mut s,x,y,r,349.0,377.0,49.0,61.0)
     shelf(mut s,x,y,r,360.0,393.0,77.0,84.0)
-    shelf(mut s,x,y,r,564.0,601.0,58.0,67.0)
+    if s[149] > 0.0 {
+        shelf(mut s,x,y,r,564.0,573.0,58.0,67.0)
+        shelf(mut s,x,y,r,591.0,601.0,58.0,67.0)
+    } else { shelf(mut s,x,y,r,564.0,601.0,58.0,67.0) }
     overhead(mut s,x,y,r,141.0,159.0,17.0)
     overhead(mut s,x,y,r,211.0,230.0,21.0)
     if s[111] == 0.0 { contact(mut s,-1.0,0.0,x+r-310.0) }
@@ -140,6 +143,14 @@ fn journey(mut s: [f64], dt: f64) {
     if stage == 6.0 { pursuit(mut s,dt) }
     if stage >= 7.0 {
         s[125] += dt
+        if s[149] > 0.0 { s[149] += dt }
+        if stage == 7.0 && s[144] > 0.0 {
+            s[144] = std.f64.min(582.0,s[144]+dt*10.0)
+            if s[144] >= 582.0 && s[16] == 0.0 && std.f64.abs(x-582.0) < 10.0 && y < 43.0 && s[149] == 0.0 {
+                s[149] = dt
+                s[112] = 14.0
+            }
+        }
         if stage == 7.0 && s[138] == 1.0 && x > 595.0 && y < 56.0 && s[20] == 0.0 {
             s[108] = 8.0
             s[112] = 7.0
@@ -160,7 +171,25 @@ fn pursuit(mut s: [f64], dt: f64) {
     let y = s[1]
     let mode = s[118]
     s[119] += dt
-    if mode == 0.0 {
+    if mode == 4.0 {
+        // The retreat exposes a living spiral. Jet away from a nearby pulse.
+        s[116] = std.f64.max(452.0,s[116]-dt*19.0)
+        if s[16] == 0.0 && length(x-s[144],y-43.0) < 17.0 {
+            if x < s[144] { s[145] = 22.0 } else { s[145] = -22.0 }
+            s[112] = 12.0
+        }
+        s[144] += s[145]*dt
+        s[145] *= 1.0-0.74*dt
+        if s[144] < 483.0 { s[144] = 483.0
+            s[145] = 0.0 }
+        if s[144] >= 550.0 {
+            if s[145] > 6.0 {
+                s[108] = 7.0
+                s[112] = 6.0
+                s[125] = 0.0
+            } else { s[145] = -9.0 }
+        }
+    } else if mode == 0.0 {
         s[116] += (std.f64.clamp(x-23.0,488.0,518.0)-s[116])*dt*1.45
         s[117] += (y-s[117])*dt*1.1
         if x > 491.0 && (s[20] == 0.0 || (s[119] > 5.8 && x > 518.0)) {
@@ -183,7 +212,14 @@ fn pursuit(mut s: [f64], dt: f64) {
     } else if mode == 2.0 {
         s[116] += dt*s[122]
         s[117] += dt*s[123]
-        if length(x-s[116],y-s[117]) < 3.3 {
+        if length(x-s[116],y-s[117]) < 7.0 && s[2] < -7.0 && s[122] > 12.0 && x > s[116] && std.f64.abs(y-s[117]) < 3.4 {
+            s[118] = 4.0
+            s[119] = 0.0
+            s[144] = 499.0
+            s[112] = 11.0
+            s[2] = 5.0
+            s[29] = 18.0
+        } else if length(x-s[116],y-s[117]) < 3.3 {
             s[2] = -18.0
             s[3] = -7.0
             s[118] = 3.0
@@ -208,7 +244,7 @@ fn pursuit(mut s: [f64], dt: f64) {
 // A vertical strike through the thin patch spends speed breaking the ice.
 // Trigger from the head just before the roof solver would stop it.
 fn iceStrike(mut s: [f64]) {
-    if s[108] == 9.0 && s[0] > 749.0 && s[0] < 761.0 && s[3] < -8.0 && s[1]+1.95*std.f64.sin(s[5]) < 3.74 {
+    if s[108] == 9.0 && s[0] > 749.0 && s[0] < 761.0 && (s[3] < -8.0 || (s[148] > 0.0 && s[3] < -3.0)) && s[1]+1.95*std.f64.sin(s[5]) < 3.74 {
         s[108] = 10.0
         s[3] *= 0.52
         s[135] = 0.0
@@ -224,6 +260,20 @@ fn homeward(mut s: [f64], dt: f64) {
         s[132] = 0.0
     }
     if stage < 9.0 { return }
+    if stage == 9.0 && s[43] > 0.0 {
+        if s[146] == 0.0 { s[146] = 716.0
+            s[147] = 12.0 }
+        // Scout ahead, wait for the whale, then answer a call by tapping the ice.
+        let target = std.f64.clamp(x+8.0,716.0,753.0)
+        if s[20] == 0.0 && s[148] == 0.0 && x > 728.0 { s[148] = -1.0 }
+        if s[148] != 0.0 { target = 753.0 }
+        s[146] += dt*std.f64.clamp((target-s[146])*3.0,-13.0,13.0)
+        let depth = 12.0+std.f64.sin(s[8]*3.0)
+        if s[146] > 750.0 && s[148] != 0.0 { depth = 3.7 }
+        s[147] += dt*std.f64.clamp((depth-s[147])*4.0,-14.0,14.0)
+        if s[147] < 4.0 && s[148] < 0.0 { s[148] = 1.0
+            s[112] = 13.0 }
+    }
     s[132] += dt
     if stage >= 10.0 { s[135] += dt }
     if s[20] == 0.0 && length(x-s[129],s[1]-s[130]) < 24.0 {
@@ -332,8 +382,9 @@ fn depths(mut s: [f64], dt: f64) {
             if s[142] > 0.0 {
                 s[139] += std.f64.clamp(s[142]-s[139],-8.0,8.0)*dt
                 s[140] += std.f64.clamp(s[143]-s[140],-8.0,8.0)*dt
-                if s[139] < 604.0 && s[140] < 70.0 { s[140] = 70.0 }
-                if s[139] > 603.0 && s[140] < 55.0 {
+                let shaft = s[149] > 0.0 && s[139] > 575.0 && s[139] < 589.0
+                if !shaft && s[139] < 604.0 && s[140] < 70.0 && s[140] > 55.0 { s[140] = 70.0 }
+                if (shaft || s[139] > 603.0) && s[140] < 55.0 {
                     s[138] = 1.0
                     s[112] = 3.0
                 }

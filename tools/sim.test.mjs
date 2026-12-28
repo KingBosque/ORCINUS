@@ -200,3 +200,33 @@ test('upper storm path skips the snare', () => {
   assert.equal(g.s[43], 0)
   assert.ok(g.s[0] >= 234)
 })
+test('countercharge, spiral drive and seal-assisted ascent reach Homecoming', () => {
+  const g = game()
+  route(g, false, true)
+  assert.equal(g.s[108], 12)
+  assert.equal(g.s[148], 1)
+})
+test('a wrong-side ping drives the spiral west and can be corrected', () => {
+  const { s, resume, go } = game()
+  resume(6)
+  s[118] = 4
+  s[144] = 500
+  s[0] = 510
+  s[1] = 43
+  go(250, 0, 0, 0, 1, undefined, true)
+  assert.equal(s[144], 483)
+  s[0] = 474
+  go(10, 0, 0, 0, 1, undefined, true)
+  assert.ok(s[145] > 0)
+  assert.equal(s[108], 6)
+})
+test('the reef resists a ping from below the spiral', () => {
+  const { s, resume, go } = game()
+  resume(7)
+  s[144] = 582
+  s[0] = 582
+  s[1] = 49
+  go(200, 0, 1, 1, 0, undefined, true)
+  assert.equal(s[149], 0)
+  assert.ok(s[1] < 58)
+})

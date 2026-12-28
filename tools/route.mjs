@@ -1,6 +1,6 @@
 // Drive using only directional buttons and actions. No writes to engine state.
 import assert from 'node:assert/strict'
-export function route(g, upper = false) {
+export function route(g, upper = false, counter = false) {
   const { s } = g
   const actions = []
   function drive(k, shot = '') {
@@ -149,6 +149,19 @@ export function route(g, upper = false) {
     until(() => s[118] === 1 || s[108] === 7, 'B')
     if (s[108] === 7) break
     drive('B', 'hunter')
+    if (counter) {
+      hold(10)
+      until(() => s[118] === 4, 'L+')
+      drive('B', 'counter')
+      until(() => s[0] < 489, 'L+')
+      hold(8)
+      for (let i = 0; i < 4 && s[108] === 6; i++) {
+        east(s[144] - 10, 43)
+        drive('EB', i === 0 ? 'spiral' : '')
+        hold(21)
+      }
+      break
+    }
     hold(13, 'U+')
     hold(14)
     if (s[108] !== 7) {
@@ -157,20 +170,40 @@ export function route(g, upper = false) {
     }
   }
   assert.equal(s[108], 7, 'shatter')
-  go(614, 46)
-  go(614, 80)
-  go(583, 89)
-  drive('QB', 'singer')
-  hold(25)
-  go(607, 82)
-  drive('QB')
-  hold(40)
-  go(613, 65)
-  drive('QB')
-  hold(32)
-  go(613, 46)
-  drive('QB')
-  hold(30)
+  if (counter) {
+    go(582, 34)
+    hold(12)
+    drive('EB')
+    hold(6)
+    hold(14, 'D+')
+    drive('D+', 'shaft')
+    assert.ok(s[149])
+    go(582, 89)
+    drive('QB')
+    hold(25)
+    go(582, 65)
+    drive('QB')
+    hold(36)
+    go(582, 45)
+    drive('QB')
+    hold(32)
+    go(610, 45)
+  } else {
+    go(614, 46)
+    go(614, 80)
+    go(583, 89)
+    drive('QB', 'singer')
+    hold(25)
+    go(607, 82)
+    drive('QB')
+    hold(40)
+    go(613, 65)
+    drive('QB')
+    hold(32)
+    go(613, 46)
+    drive('QB')
+    hold(30)
+  }
   assert.equal(s[138], 1)
   drive('QB')
   hold(35)
@@ -178,10 +211,18 @@ export function route(g, upper = false) {
   assert.equal(s[108], 8)
   east(641, 42)
   east(708, 16, 'ice')
+  if (counter) {
+    east(737, 15)
+    drive('QB')
+    east(746, 14)
+    hold(27)
+    drive('B', 'scout')
+    assert.equal(s[148], 1)
+  }
   east(750, 15)
   until(() => s[0] >= 754, 'R')
   hold(7)
-  until(() => s[108] === 10, 'U+')
+  until(() => s[108] === 10, counter ? 'U' : 'U+')
   drive('B', 'fracture')
   hold(21)
   drive('QB')

@@ -38,7 +38,7 @@ pub fn floor_at(x: f64) -> f64 { bed(x) }
 pub fn reset(mut s: [f64]) { init(mut s) }
 fn init(mut s: [f64]) {
     let i: u64 = 0
-    while i < 144 {
+    while i < 152 {
         s[i] = 0.0
         i += 1
     }
@@ -197,7 +197,9 @@ pub fn step(mut s: [f64], ix: f64, iy: f64, boost: f64, stop: f64, ping: i32, ca
         if s[6] <= 0.0 {
             let stage = s[108]
             if s[0] < 310.0 { stage = std.f64.min(stage,4.0) }
+            let seal = s[43]
             recover(mut s,stage)
+            s[43] = seal
             s[31] = 2.0
         }
     }

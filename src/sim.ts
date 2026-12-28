@@ -96,6 +96,12 @@ export const enum S {
   Fracture = 135,
   Home,
   Leap,
+  SpiralX = 144,
+  SpiralSpeed,
+  SealX,
+  SealY,
+  SealTap,
+  Shaft,
 }
 export function stick(x: number, y: number) {
   const r = Math.hypot(x, y),
@@ -105,26 +111,26 @@ export function stick(x: number, y: number) {
 export function simulation(wasm: BufferSource) {
   const api = new WebAssembly.Instance(new WebAssembly.Module(wasm)).exports as unknown as Sea
   api.__wasm_call_ctors()
-  const p = api.blood_alloc(144 * 8, 16)
+  const p = api.blood_alloc(152 * 8, 16)
   if (!p) throw Error('Unable to allocate the Blood simulation')
-  const s = new Float64Array(api.memory.buffer, p, 144)
+  const s = new Float64Array(api.memory.buffer, p, 152)
   let accumulator = 0
   function reset() {
-    api.reset(p, 144)
+    api.reset(p, 152)
     accumulator = 0
   }
   reset()
   function advance(seconds: number, input: Input, events: () => void) {
     accumulator += Math.min(0.25, seconds) * 120
     while (accumulator >= 1 - 1e-9) {
-      api.step(p, 144, input.x, input.y, input.boost, input.brake, +input.ping, +input.call)
+      api.step(p, 152, input.x, input.y, input.boost, input.brake, +input.ping, +input.call)
       input.ping = input.call = false
       events()
       accumulator--
     }
   }
   function resume(stage: number) {
-    api.resume(p, 144, stage)
+    api.resume(p, 152, stage)
     accumulator = 0
   }
   return { s, reset, advance, resume, floor: api.floor_at, roof: api.roof_at }
