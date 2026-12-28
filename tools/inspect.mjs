@@ -1,59 +1,84 @@
 import { chromium } from 'playwright'
+import { build } from 'esbuild'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { route } from './route.mjs'
+const bundle = await build({
+  entryPoints: ['src/sim.ts'],
+  bundle: true,
+  write: false,
+  format: 'esm',
+})
+const { simulation } = await import(
+  'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
+)
+const actions = route(simulation(readFileSync('build/sea.wasm')))
 const browser = await chromium.launch()
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   const errors = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text())
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('console', (e) => {
+    if (e.type() === 'error') errors.push(e.text())
   })
-  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
-  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
-  await page.goto(pathToFileURL(resolve('build/ORCINUS.html')).href)
-  await page.waitForSelector('#begin:enabled', { timeout: 4000 })
-  const wait = (t) => page.clock.runFor(t)
-  const shot = (name) => page.screenshot({ path: 'docs/' + name + '.jpg', quality: 88 })
-  await wait(200)
+  await p.addInitScript(() => {
+    let next, time
+    window.requestAnimationFrame = (fn) => {
+      next = fn
+      return 1
+    }
+    window.run = (keys) => {
+      if (!time) time = performance.now()
+      const map = {
+        R: 'ArrowRight',
+        L: 'ArrowLeft',
+        U: 'ArrowUp',
+        D: 'ArrowDown',
+        '+': 'ShiftLeft',
+        E: 'KeyE',
+        Q: 'KeyQ',
+        B: 'Space',
+      }
+      for (const k in map)
+        window.dispatchEvent(
+          new KeyboardEvent(keys.includes(k) ? 'keydown' : 'keyup', { code: map[k] }),
+        )
+      next((time += 100))
+    }
+  })
+  await p.goto(pathToFileURL(resolve('build/ORCINUS.html')).href)
+  await p.waitForSelector('#begin:enabled', { timeout: 6000 })
+  const shot = (name) => process.argv.includes('--check') ? undefined : p.screenshot({ path: 'docs/' + name + '.jpg', quality: 89 })
+  await p.evaluate(() => window.run(''))
   await shot('title')
-  await page.locator('#begin').evaluate((b) => b.click())
-  await wait(400)
-  await shot('pen')
-  const key = (k) => page.keyboard.down(k),
-    up = (k) => page.keyboard.up(k)
-  await key('Shift')
-  await key('ArrowUp')
-  await wait(1570)
-  await shot('breach')
-  await up('ArrowUp')
-  await wait(2050)
-  await key('ArrowRight')
-  await wait(2100)
-  await page.keyboard.press('e')
-  await wait(350)
-  await shot('gate')
-  await wait(1900)
-  await page.keyboard.press('q')
-  await wait(650)
-  await shot('coast')
-  await wait(2800)
-  await up('ArrowRight')
-  await key('ArrowDown')
-  await wait(2460)
-  await up('ArrowDown')
-  await up('Shift')
-  await page.keyboard.press('e')
-  await wait(410)
-  await shot('deep')
-  await page.keyboard.press('Escape')
-  assert.ok(await page.isVisible('#menu'))
-  await page.locator('#restart').evaluate((b) => b.click())
-  await wait(100)
-  assert.ok(await page.isVisible('#hud'))
+  await p.evaluate(() => document.querySelector('#begin').click())
+  for (const [keys, name] of actions) {
+    await p.evaluate((k) => window.run(k), keys)
+    if (name) {
+      await p.waitForTimeout(120)
+      await shot(name)
+      console.log(name, await p.locator('#chapter').textContent())
+    }
+  }
+  assert.match(await p.locator('#chapter').textContent(), /Homecoming/)
+  await p.keyboard.press('Escape')
+  assert.ok(await p.isVisible('#menu'))
+  await p.reload()
+  await p.waitForSelector('#begin:enabled', { timeout: 5000 })
+  assert.equal(await p.locator('#begin').textContent(), 'Continue')
+  await p.evaluate(() => {
+    document.querySelector('#begin').click()
+    window.run('')
+  })
+  assert.match(await p.locator('#chapter').textContent(), /Homecoming/)
+  await p.keyboard.press('Escape')
+  await p.locator('#quit').evaluate(b=>b.click())
+  await p.locator('#new').evaluate(b=>b.click())
+  assert.match(await p.locator('#chapter').textContent(), /Behind Glass/)
   assert.deepEqual(errors, [])
-  console.log('Keyboard swim, breach, call, echo, pause and restart captured without page errors')
+  console.log('Full keyboard route, pause and reload passed')
 } finally {
   await browser.close()
 }

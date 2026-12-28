@@ -83,10 +83,40 @@ export function sound(s: Float64Array) {
     const dt = 1 / 120
     if (s[S.Time] % 0.1 < dt)
       rumble.gain.setTargetAtTime(
-        s[7] ? 0.06 : 0.28 + 0.026 * Math.hypot(s[2], s[3]),
+        s[7] ? 0.06 : 0.28 + 0.026 * Math.hypot(s[2], s[3]) + Math.abs(s[35]) * 0.014,
         a.currentTime,
         0.13,
       )
+    if (s[S.Haunt] === 0) {
+      voice(164, 61, 2.6, 0.18)
+      voice(322, 116, 2.3, 0.065, 0.31)
+    }
+    if (s[S.Stage] >= 9 && s[S.CalfCall] >= 0 && s[S.CalfCall] < dt) call(652, s[S.CalfX] - s[0])
+    if (s[S.Cue] === 8) {
+      voice(3400, 150, 1.2, 0.89, 0, true)
+      voice(900, 78, 0.47, 0.21)
+    }
+    if (s[S.Cue] === 9) {
+      call(337, 6)
+      voice(1200, 3600, 0.82, 0.3, 0.6, true)
+    }
+    if (s[S.Cue] === 1) call(538, 5)
+    if (s[S.Cue] === 3) for (let i = 0; i < 6; i++) voice(1400, 300 + i * 82, 0.42, 0.046, 0.09 * i)
+    if (s[S.Cue] === 4 || s[S.Cue] === 7) {
+      for (let j = 1; j <= 3; j++) voice(69 * j, 124 * j, 3, 0.21 / j, j * 0.17)
+      if (s[S.Cue] === 7)
+        for (let i = 0; i < 5; i++) voice(250 + i * 90, 720, 0.9, 0.075, 0.4 + i * 0.36)
+    }
+    if (s[S.Cue] === 5) {
+      voice(42, 215, 1.48, 0.32)
+      voice(380, 88, 1.4, 0.62, 0, true)
+    }
+    if (s[S.Cue] === 6) {
+      voice(1450, 130, 2.5, 0.86, 0, true)
+      voice(97, 26, 2, 0.63)
+    }
+    if (s[35] < 0 && s[8] % 3.47 < dt) voice(203, 48, 2.65, 0.82, 0, true)
+    if (s[0] > 320 && s[8] % 4.9 < dt) voice(160, 50, 2.8, 0.079)
     if (s[S.Entry] || s[S.Launch]) {
       voice(1100, 100, 1.5, s[S.Entry] ? 1.25 : 0.58, 0, true)
       voice(114, 30, 0.68, s[S.Entry] ? 0.36 : 0.13)

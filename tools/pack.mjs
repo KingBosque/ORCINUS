@@ -8,7 +8,15 @@ const js = await build({
   bundle: true,
   minify: true,
   target: 'es2022',
-  define: { WASM: JSON.stringify(encoded('build/sea.wasm')), REEF: art('reef'), SKY: art('sky') },
+  define: {
+    WASM: JSON.stringify(encoded('build/sea.wasm')),
+    REEF: art('reef'),
+    SKY: art('sky'),
+    STORM: art('storm'),
+    FALL: art('fall'),
+    DAWN: art('dawn'),
+    ICE: art('ice'),
+  },
 })
 fs.writeFileSync(
   'build/ORCINUS.html',

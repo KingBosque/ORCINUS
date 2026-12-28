@@ -86,7 +86,7 @@ test('breath depletes, recovers and exhaustion returns to surface', () => {
     if (b.s[31] === 2) resets++
   })
   assert.equal(resets, 1)
-  b.s[0] = 150
+  b.resume(5)
   b.s[1] = 41
   b.s[6] = 0.2
   b.go(600)
@@ -109,7 +109,7 @@ test('60,000 ticks of changing input stay finite and inside the basin', () => {
     s = a.s
   for (let j = 0; j < 1000; j++) {
     a.go(60, Math.cos(j * 0.11), Math.sin(j * 0.29), j % 2, j % 7 === 0 ? 1 : 0, () => {
-      assert.ok(s[0] >= 0 && s[0] <= 200 && s[1] < a.floor(s[0]) + 0.2)
+      assert.ok(s[0] >= 0 && s[0] <= 862 && s[1] < a.floor(s[0]) + 0.2)
     })
     assert.ok(s.every(Number.isFinite))
   }
@@ -125,4 +125,72 @@ test('a head-on strike drives a fish away with retained velocity', () => {
   assert.ok(s[42] > 10 && s[50] > 13)
   a.go(10)
   assert.ok(s[48] > 78)
+})
+import { route } from './route.mjs'
+test('ordinary inputs can reach the homecoming from the pool', () => {
+  const path = route(game())
+  console.log('Journey seconds', path.length / 10)
+})
+test('slow ascent stops under thin ice, an upward strike opens it', () => {
+  const { s, go, resume } = game()
+  resume(9)
+  s[0] = 755
+  s[1] = 18
+  go(400, 0, -1)
+  assert.equal(s[108], 9)
+  assert.ok(s[1] >= 3)
+  go(155, 0, 1, 1)
+  go(170, 0, -1, 1)
+  assert.equal(s[108], 10)
+  assert.ok(s[130] < 7)
+})
+test('a call alone cannot open the whale fall and a pulse has travel time', () => {
+  const { s, go, resume } = game()
+  resume(4)
+  s[0] = 285
+  s[1] = 53
+  go(300, 0, 0, 0, 1, () => {}, false, true)
+  assert.equal(s[111], 0)
+  go(3, 0, 0, 0, 1, () => {}, true)
+  assert.equal(s[110], 0)
+  go(90)
+  assert.equal(s[110], 1)
+  go(1, 0, 0, 0, 0, () => {}, false, true)
+  assert.equal(s[111], 1)
+})
+test('a hunter hit knocks the player back and leaves amber intact', () => {
+  const { s, go, resume } = game()
+  resume(6)
+  s[0] = 535
+  s[1] = 43
+  go(120, 0, 0, 0, 1)
+  go(1, 0, 0, 0, 1, () => {}, false, true)
+  let hit = false
+  go(320, 0, 0, 0, 0, () => {
+    if (s[124] === 0 && s[2] < -15) hit = true
+  })
+  assert.ok(hit)
+  assert.equal(s[108], 6)
+})
+test('all chapter resumes are navigable and retain unlocked passages', () => {
+  const { s, go, resume, floor } = game()
+  for (let stage = 1; stage <= 12; stage++) {
+    resume(stage)
+    go(90)
+    assert.equal(s[108], stage)
+    assert.ok(s.every(Number.isFinite) && s[1] < floor(s[0]))
+    assert.equal(s[9], 1)
+    if (stage >= 6) assert.equal(s[114] + s[115], 2)
+  }
+})
+test('breathing resumes on the living side of the ice passage', () => {
+  const { s, go, resume } = game()
+  resume(8)
+  s[6] = 0.25
+  go(610)
+  assert.equal(s[6], 1)
+  s[0] = 711
+  s[1] = 14
+  go(600)
+  assert.ok(s[6] < 0.96)
 })

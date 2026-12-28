@@ -1,7 +1,14 @@
+import { bearing, titles } from './story'
 import { simulation, S, stick } from './sim'
 import { scene } from './scene'
 import { sound } from './audio'
-declare const WASM: string, REEF: string, SKY: string
+declare const WASM: string,
+  REEF: string,
+  SKY: string,
+  STORM: string,
+  FALL: string,
+  DAWN: string,
+  ICE: string
 const el = (id: string) => document.getElementById(id)!
 const checked = (id: string) => (el(id) as HTMLInputElement).checked
 const canvas = document.querySelector('canvas')!
@@ -14,8 +21,8 @@ async function image(url: string) {
 async function start() {
   const world = simulation(Uint8Array.from(atob(WASM), (v) => v.charCodeAt(0)))
   const { s } = world
-  const [reef, sky] = await Promise.all([image(REEF), image(SKY)])
-  const view = scene(canvas, world, reef, sky),
+  const [reef, sky, ...plates] = await Promise.all([REEF, SKY, STORM, FALL, DAWN, ICE].map(image))
+  const view = scene(canvas, world, reef, sky, plates),
     audio = sound(s)
   const keys = new Set<string>()
   let playing = false,
@@ -43,7 +50,36 @@ async function start() {
     input.ping = input.call = false
     el('thumb').style.transform = ''
   }
+  const key = 'orcinus.v2.passage'
+  let saved = 0,
+    stage = -1,
+    announced = 0
+  try {
+    const value = Number(localStorage.getItem(key))
+    if (Number.isInteger(value) && value > 0 && value <= 12) saved = value
+  } catch {}
+  function title() {
+    el('begin').textContent = saved ? 'Continue' : 'Begin'
+    el('new').hidden = !saved
+  }
+  function chapter() {
+    stage = s[S.Stage]
+    announced = s[8]
+    el('chapter').innerHTML =
+      '<small>' +
+      ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'X', 'XI', 'CODA'][stage] +
+      '</small>' +
+      titles[stage]
+    if (stage > saved) {
+      saved = Math.min(stage, 12)
+      try {
+        localStorage.setItem(key, String(saved))
+      } catch {}
+    }
+  }
   function show() {
+    title()
+    el('bearing').textContent = playing ? titles[s[S.Stage]] + ' · ' + bearing(s) : ''
     for (const id of ['title', 'bar']) el(id).hidden = playing || menu
     el('hud').hidden = !playing || menu
     el('touch').hidden = !playing || menu || !navigator.maxTouchPoints
@@ -60,20 +96,24 @@ async function start() {
     hint = text
     until = s[8] + seconds
   }
-  function begin() {
+  function begin(point = saved) {
     clear()
     playing = true
     menu = false
-    gate = out = answered = false
-    world.reset()
+    gate = out = point > 0
+    answered = point > 1
+    world.resume(point)
+    chapter()
     view.reset()
     show()
-    message(
-      navigator.maxTouchPoints
-        ? 'Swim right toward the gate'
-        : 'Swim with WASD, arrows or left stick   ·   Hold Shift or RT to surge',
-      6,
-    )
+    if (point) message(bearing(s))
+    else
+      message(
+        navigator.maxTouchPoints
+          ? 'Swim right toward the gate'
+          : 'Swim with WASD, arrows or left stick   ·   Hold Shift or RT to surge',
+        6,
+      )
   }
   function pause() {
     menu = !menu
@@ -87,11 +127,18 @@ async function start() {
   }
   const button = el('begin') as HTMLButtonElement
   button.disabled = false
-  button.textContent = 'Begin'
-  button.onclick = begin
+  title()
+  button.onclick = () => begin()
+  el('new').onclick = () => {
+    saved = 0
+    try {
+      localStorage.removeItem(key)
+    } catch {}
+    begin(0)
+  }
   el('mute').onchange = el('sound').onclick = mute
   el('help').onclick = el('pause').onclick = el('resume').onclick = pause
-  el('restart').onclick = begin
+  el('restart').onclick = () => begin(Math.min(12, stage))
   el('quit').onclick = () => {
     playing = menu = false
     world.reset()
@@ -175,6 +222,17 @@ async function start() {
     lastButtons = buttons
   }
   function events() {
+    if (s[S.Stage] !== stage) {
+      chapter()
+      message(bearing(s), 3)
+    }
+    if (s[S.Cue] === 1) message('The shoal scatters. Your companion turns east.', 3)
+    if (s[S.Cue] === 2) message('The call from beneath the pen', 3)
+    if (s[S.Cue] === 5) message('Leave the line of its charge', 1.45)
+    if (s[S.Cue] === 6) message('The amber breaks', 2)
+    if (s[S.Cue] === 7) message('The pod turns toward the rising light', 4)
+    if (s[S.Cue] === 8) message('A little breath beside your own', 2.5)
+    if (s[S.Cue] === 9) message('Together again    ·    End of the passage', 8)
     view.events()
     audio.tick()
     if (s[S.Breath] === 2) {
@@ -196,7 +254,7 @@ async function start() {
     }
     if (s[24] && !answered) {
       answered = true
-      message('Listen', 1.3)
+      message('Surge through the silver shoal', 4)
     }
   }
   function frame(now: number) {
@@ -210,7 +268,17 @@ async function start() {
         el('air').hidden = !checked('gauge') && s[6] > 0.23
         el('fill').style.transform = 'scaleX(' + s[6] + ')'
         el('fill').style.background = s[6] < 0.23 ? '#ffaa78' : ''
-        const text = s[6] < 0.15 ? 'Rise for air' : s[8] < until ? hint : ''
+        const time = s[8] - announced
+        el('chapter').style.opacity = time < 3.4 || (stage === 12 && time < 8) ? '1' : '0'
+        const advice = (time % 10 > 5 || s[S.Hunt] === 1) && stage < 12 ? bearing(s) : ''
+        const text =
+          s[6] < 0.15 && !s[S.Crossing]
+            ? 'Rise for air'
+            : !checked('guide')
+              ? ''
+              : s[8] < until
+                ? hint
+                : advice
         el('hint').style.opacity = text ? '1' : '0'
         if (text && el('hint').textContent !== text) el('hint').textContent = text
       }

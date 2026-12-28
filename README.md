@@ -5,11 +5,17 @@
 
 Save the HTML file and open it in a modern browser. The whole game runs offline. If you have the repository, double-click `build/ORCINUS.html`. Chromium on Ubuntu is the tested target.
 
-![A breach over the coastal enclosure](docs/breach.jpg)
+![The broken coast](docs/storm.jpg)
 
-This is a short, open-ended movement prototype. You begin in a coastal rehabilitation pen. Try nudging the orange float, then hit it at speed. Dive and surge upward for a running start on a breach. Follow the lifting gate to the right. Once outside, call and watch how the other orca responds. Beyond the shoal, follow the sloping bottom into deeper water.
+## The first journey
 
-There is no mission timer, save game or ending. You have about 100 seconds of air in ordinary water. Surface to breathe. Exhaustion returns you to the surface near the pen.
+An orca raised behind a gate has to learn how to follow another animal. A call from beneath the pen follows you into the ocean.
+
+This is a playable first pass through a short adventure. Swim right, call to the wild orca and surge through the shoal as it turns. Past the headland a storm has dragged two wrecks into the channel. Catch a breath between them. Further down the coast the water gets too dark to navigate by sight alone.
+
+Release the controls to glide. Hold surge while swimming up from depth to breach. A call can draw a companion or attract unwanted attention. A returning echo can show where to swim next.
+
+**Continue** restores the furthest passage saved by this browser. **New journey** clears that save and starts in the pen. Pause to retry a passage or see the current clue. Saves are local and depend on the browser allowing storage for the file. Moving or renaming the HTML may start a separate save. If storage is unavailable, you can still play through in one sitting.
 
 | Action | Keyboard | Standard gamepad |
 | --- | --- | --- |
@@ -23,13 +29,15 @@ There is no mission timer, save game or ending. You have about 100 seconds of ai
 | Pause / resume | Esc | Menu |
 | Mute | M | Pause settings via pointer |
 
-Touch devices get a stick and four buttons. Pause for a steady camera, lower graphics detail, sound and breath display. A low breath warning remains visible when the gauge is hidden. Keyboard users can tab through settings.
+Touch devices get a stick and four buttons. Pause for guidance, a steadier camera, lower graphics detail, sound and breath display. A low breath warning remains visible when the gauge is hidden. Keyboard users can tab through settings.
 
-[Pen](docs/pen.jpg) · [Release](docs/gate.jpg) · [Coast](docs/coast.jpg) · [Depths (spoiler)](docs/deep.jpg) · [Development record](docs/DISCOVERY.md)
+[Release](docs/release.jpg) · [The Returning Fish](docs/shoal.jpg) · [The Whale Fall](docs/bones.jpg) · [The Ancient Waters](docs/hunter.jpg) · [Under the Ice](docs/escort.jpg)
+
+[Campaign notes, spoilers and verification](docs/CAMPAIGN.md) · [Download the original Pool](https://github.com/KingBosque/ORCINUS/raw/aaf592decdad818bbe9093a0f1446d8f06036fb9/build/ORCINUS.html)
 
 ## Build from source
 
-The checked-in HTML includes the compiled Blood engine, both WebP backgrounds and the TypeScript bundle. The following setup is only for development.
+The checked-in HTML includes the compiled Blood engine, six WebP backgrounds and the TypeScript bundle. The following setup is only for development.
 
 Use Node 22 with npm, [Anomaly Blood v0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 18 and a WebAssembly linker. Keep the Blood binary with its extracted standard library. Add the extracted directory to PATH. For a system with a versioned linker, set `BLOOD_WASM_LD` to its absolute path. For example, on Ubuntu with lld-18 installed, use `export BLOOD_WASM_LD=/usr/bin/wasm-ld-18`. This build used the wasm-ld wrapper from an installed LLVM 23 Rust toolchain. No Rust code is involved.
 
@@ -51,6 +59,6 @@ node tools/input.mjs
 node tools/performance.mjs
 ```
 
-The comparison builds three temporary controller variants. Inspection replays a keyboard route, **refreshing the six JPEG captures** in `docs/`. Input checks emulate a gamepad and touchscreen. The frame sampler runs both detail settings in headless Chromium.
+The comparison builds three temporary controller variants. Inspection replays a keyboard route, **refreshing its JPEG captures** in `docs/`. Use `npm run inspect -- --check` for a replay without changing screenshots. Input checks emulate a gamepad and touchscreen. The frame sampler runs both detail settings in headless Chromium.
 
-The simulation source is in [engine](engine). The adapter and named state slots are in [src/sim.ts](src/sim.ts). Presentation is split across [animal](src/orca.ts), [scene](src/scene.ts), [audio](src/audio.ts) and [input and menus](src/main.ts). All art is original to this prototype. The two backdrop paintings were generated with OpenAI image generation. The animals, logo, kelp, light, particles and sound effects are procedural.
+The simulation source is in [engine](engine). The adapter and named state slots are in [src/sim.ts](src/sim.ts). The new encounters live in [journey.blood](engine/journey.blood). Presentation is split across [animal](src/orca.ts), [scene](src/scene.ts), [landmarks and creatures](src/voyage.ts), [audio](src/audio.ts) and [input and menus](src/main.ts). The art was created for ORCINUS. The six backdrop paintings were generated with OpenAI image generation. The animals, logo, kelp, light, particles and sound effects are procedural.

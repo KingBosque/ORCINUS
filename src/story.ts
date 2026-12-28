@@ -1,0 +1,68 @@
+import { S } from './sim'
+export const titles = [
+  'Behind Glass',
+  'Beyond the Gate',
+  'The Returning Fish',
+  'The Broken Coast',
+  'The Whale Fall',
+  'The Hollow Sea',
+  'The Ancient Waters',
+  'The Far Shoal',
+  'The Great Departure',
+  'Under the Ice',
+  'An Opening',
+  'Two Shadows',
+  'Homecoming',
+]
+export function bearing(s: Float64Array) {
+  const x = s[0],
+    y = s[1],
+    stage = s[S.Stage]
+  if (stage === 0) return 'Swim right toward the gate'
+  if (stage === 1) return 'Answer the wild orca with a call'
+  if (stage === 2) {
+    if (x > 90) return 'Turn back toward the silver shoal'
+    if (x < 60) return 'Follow the other orca to the right'
+    return 'Surge through the shoal as your companion turns it'
+  }
+  if (stage === 3) {
+    if (x < 117) return 'Follow the other orca to the orange float'
+    if (x < 159) return 'Dive below the wreck and surge against the tide'
+    if (x < 189) return 'Rise over the ridge and take a breath'
+    return 'Pass beneath the second hull'
+  }
+  if (stage === 4) {
+    if (x < 252) return 'Catch a breath beyond the wreck'
+    if (s[S.Open]) return 'Follow the light beneath the cliff'
+    if (y < 33) return 'Follow the sound down the canyon'
+    if (x < 272) return 'Trace the spine to the right'
+    if (!s[S.Bones]) return 'Echolocate over the bones'
+    return 'Call beside the skull'
+  }
+  if (stage === 5) {
+    if (x < 376) return 'Swim east with the great whale'
+    if (x < 402)
+      return s[S.First] ? 'Rise through the opening' : 'Send an echo into the silver curtain'
+    return s[S.Second] ? 'Dive through the lower opening' : 'Sound the second curtain'
+  }
+  if (stage === 6) {
+    if (x < 490) return 'Follow the spiral shells east'
+    if (s[S.Hunt] === 1) return 'Dive or rise out of its path'
+    if (s[S.Hunt] === 2) return ''
+    if (x < 529) return 'Draw the hunter toward the amber wall'
+    return 'Call near the wall, then dodge its charge'
+  }
+  if (stage === 7) return x < 595 ? 'Follow the returning voices' : 'Call to the passing pod'
+  if (stage === 8) return 'Follow the migration east into the light'
+  if (stage === 9) {
+    if (x < 738) return 'Dive under the ice toward the calf'
+    if (x > 762) return 'Return to the calf beneath the thin ice'
+    if (x < 749) return 'Find the fracture above the calf'
+    return 'Dive deep, then surge straight up into the crack'
+  }
+  if (stage === 10)
+    return x < 743 || x > 765 ? 'Return to the opening' : 'Call to the calf as it breathes'
+  if (stage === 11)
+    return x < 800 ? 'Lead the calf under the ice to the right' : 'Surface together beyond the ice'
+  return 'Homecoming'
+}

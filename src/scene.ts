@@ -1,3 +1,4 @@
+import { landmarks } from './voyage'
 import { S, World } from './sim'
 import { orca } from './orca'
 const { sin, cos, max, min, abs, PI } = Math
@@ -13,6 +14,7 @@ export function scene(
   world: World,
   reef: HTMLImageElement,
   sky: HTMLImageElement,
+  plates: HTMLImageElement[],
 ) {
   const c = canvas.getContext('2d', { alpha: false })!,
     { s, floor } = world
@@ -24,6 +26,7 @@ export function scene(
     prev = 0,
     friendFace = 1,
     clock = 0
+  let drift = 0
   let drops: Drop[] = []
   function burst(x: number, y: number, power: number, spray = false) {
     for (let i = 0; i < power * 5; i++) {
@@ -39,6 +42,11 @@ export function scene(
     }
   }
   function events() {
+    if (s[S.Cue] === 8) {
+      burst(755, 3, 18)
+      burst(755, 0, 10, true)
+    }
+    if (s[S.Cue] === 9) burst(s[S.CalfX], 0, 6, true)
     if (s[S.FishHit] > 2) burst(s[0] + 2.35 * s[4] * cos(s[5]), s[1] + 2.35 * sin(s[5]), 4)
     if (s[S.Launch] || s[S.Entry]) {
       const power = s[S.Launch] * 0.89 + s[S.Entry]
@@ -111,16 +119,30 @@ export function scene(
       aspect = w / H
     const smooth = (a: number, b: number, rate: number) => mix(a, b, 1 - Math.exp(-dt * rate))
     const outside = clamp((px - 26) / 23),
-      deep = clamp((py - 10) / 26),
+      deep = clamp((py - 10) / 26) * clamp((710 - px) / 50),
       other = s[S.Crossing]
+    const storm = clamp((px - 105) / 23) * clamp((251 - px) / 25),
+      fall = clamp((px - 229) / 25) * clamp((707 - px) / 45),
+      ice = clamp((px - 651) / 47) * clamp((837 - px) / 40),
+      dawn = clamp((px - 308) / 28) * clamp((707 - px) / 45)
+    const wide = clamp((px - 462) / 36) * clamp((566 - px) / 17)
+    drift += dt * s[35]
     const aim = title
       ? 10.6
-      : 13 + outside * 6 + deep * 5 + (steady ? 0 : min(4, speed * 0.27)) + clamp((3 - py) / 4) * 5
+      : 13 +
+        outside * 6 +
+        wide * 11 +
+        storm * 6 +
+        clamp(s[S.Finale] * 0.32) * 17 * clamp((678 - px) / 45) +
+        ice * 5 +
+        deep * 5 +
+        (steady ? 0 : min(4, speed * 0.27)) +
+        clamp((3 - py) / 4) * 5
     h = smooth(h, aim, 3)
     const view = max(h, (title ? 13 : 17) / aspect),
       unit = H / view,
       span = w / unit
-    cx = smooth(cx, title ? 13 : px + vx * (steady ? 0.04 : 0.21), 5.8)
+    cx = smooth(cx, title ? 13 : px + vx * (steady ? 0.04 : 0.21) - wide * 4, 5.8)
     cy = smooth(cy, title ? 4.8 : py + vy * 0.125 + (py < 1 ? 1 : 0), 6.5)
     face = smooth(face, s[4], 9)
     friendFace = smooth(friendFace, s[S.FriendVX] < 0 ? -1 : 1, 7)
@@ -138,6 +160,20 @@ export function scene(
       const a = max(surf + 4, w * 0.423, H * 0.67)
       c.drawImage(sky, (w - a * 2.5) * (0.46 + 0.35 * sin(cx * 0.013)), surf - a + 4, a * 2.5, a)
     }
+    if (storm > 0 && surf > 0) {
+      c.fillStyle = 'rgba(9,25,47,' + storm * 0.82 + ')'
+      c.fillRect(0, 0, w, surf)
+      c.strokeStyle = '#cce6ee66'
+      c.lineWidth = 1
+      c.beginPath()
+      for (let j = 0; j < 170; j++) {
+        const a = noise(j) * w,
+          b = ((noise(j + 8) + t * 0.9) % 1) * surf
+        c.moveTo(a, b)
+        c.lineTo(a - 7, b + 16)
+      }
+      c.stroke()
+    }
     // The far reef drifts slowly and disappears in the drop-off.
     const ah = max(H * 1.08, w / 2.3, unit * (title ? 11.5 : 14)) + min(max(0, -surf), H * 0.36),
       aw = ah * 2.4
@@ -148,12 +184,18 @@ export function scene(
     c.rect(0, max(0, surf), w, H)
     c.clip()
     c.drawImage(reef, (w - aw) * (0.5 + 0.45 * sin((cx - 13) * 0.046)), shift - ah * 0.015, aw, ah)
+    for (const [i, alpha] of [storm, fall, dawn, ice].entries()) {
+      if (alpha <= 0) continue
+      c.globalAlpha = alpha
+      c.drawImage(plates[i], (w - aw) * (0.5 + 0.36 * sin(cx * 0.034)), shift - ah * 0.015, aw, ah)
+    }
+    c.globalAlpha = 1
     const fog = c.createLinearGradient(0, 0, 0, H)
-    fog.addColorStop(0, `rgba(0,34,68,${0.09 + deep * 0.9})`)
-    fog.addColorStop(1, `rgba(1,16,40,${0.26 + deep * 0.73})`)
+    fog.addColorStop(0, `rgba(0,34,68,${0.09 + deep * (1 - fall * 0.64 - dawn * 0.32) * 0.9})`)
+    fog.addColorStop(1, `rgba(1,16,40,${0.26 + deep * (1 - fall * 0.62 - dawn * 0.36) * 0.73})`)
     c.fillStyle = fog
     c.fillRect(0, 0, w, H)
-    if (deep) {
+    if (deep && !dawn) {
       const glow = c.createRadialGradient(w * 0.53, H * 0.7, 0, w * 0.53, H * 0.7, w * 0.59)
       glow.addColorStop(0, `rgba(51,164,201,${deep * 0.31})`)
       glow.addColorStop(1, '#0a204500')
@@ -161,7 +203,7 @@ export function scene(
       c.fillRect(0, 0, w, H)
     }
     if (!low) {
-      c.globalAlpha = 1 - deep
+      c.globalAlpha = min(1, 1 - deep + dawn * 0.55)
       for (let i = 0; i < 16; i++) {
         const a = w * (noise(i + 33) * 1.4 - 0.1 + 0.035 * sin(0.22 * t + i) - cx * 0.001)
         const l = w * (0.012 + noise(i) * 0.083)
@@ -196,7 +238,7 @@ export function scene(
       const x =
         centre + noise(i) * 6 + sin(t * 1.8 + i) * 0.1 + Math.floor((cx - centre + 21) / 48) * 48
       const y = 2.6 + a * 3.3 + noise(i + 3) * 1.6 + sin(t * 0.6 + x * 0.8) * 0.34
-      if (x < left - 0.5 || x > right + 0.5 || y > floor(x)) continue
+      if (x < left - 0.5 || x > right + 0.5 || y > floor(x) || (x > 700 && x < 800)) continue
       const l = 0.07 + noise(i + 4) * 0.12
       c.fillStyle = deep > 0.63 ? '#7ec9de7d' : '#0533498f'
       c.beginPath()
@@ -209,10 +251,7 @@ export function scene(
     for (let i = 0; i < (low ? 95 : 310); i++) {
       const f = noise(3 * i + 4)
       const u =
-        noise(i + 2) +
-        (0.009 + s[S.Current] * 0.011) * t +
-        sin(i + t) * 0.003 -
-        (cx * (0.25 + f)) / span
+        noise(i + 2) + 0.009 * t + drift * 0.011 + sin(i + t) * 0.003 - (cx * (0.25 + f)) / span
       const v = noise(i * 4 + 1) - t * 0.009 * (1 + f) - (cy * (0.35 + f)) / view
       ellipse(
         left + (u - Math.floor(u)) * span,
@@ -226,7 +265,7 @@ export function scene(
     c.setTransform(unit, 0, 0, unit, -left * unit, surf)
     for (let i = Math.floor(left / 1.5); i < right / 1.5; i++) {
       const x = i * 1.5
-      if (x > 34 && noise(i) > 0.42 && floor(x) - 10 < bottom)
+      if (x > 34 && x < 137 && noise(i) > 0.42 && floor(x) - 10 < bottom)
         kelp(x, floor(x), 2 + noise(i + 1) * 8, t, false)
     }
     // Broken slate along the collision profile.
@@ -253,15 +292,11 @@ export function scene(
         c.fill()
       }
     }
-    for (const wall of title ? [] : [0, 33, 200]) {
+    for (const wall of title ? [] : [0, 33]) {
       if (wall < left - 1 || wall > right + 1) continue
       const gate = wall === 33,
         base = gate ? 13 * (1 - s[9]) : floor(wall)
       const x = wall
-      if (wall === 200) {
-        c.fillStyle = '#0a2232'
-        c.fillRect(x, -0.3, span, 24)
-      }
       if (wall === 0) {
         c.fillStyle = '#0a2232'
         c.fillRect(x - span, -0.3, span, 24)
@@ -293,6 +328,7 @@ export function scene(
       line([-0.5, -0.05, 0, 0.04, 0.5, -0.05], '#ffe4ae', 0.105)
       c.restore()
     }
+    if (!title) landmarks(c, world, left, right, t)
     for (let i = 48; i < 108; i += 6) {
       const x = s[i],
         y = s[i + 1],
@@ -301,6 +337,7 @@ export function scene(
       if (x < left - 1 || x > right + 1) continue
       c.save()
       c.translate(x, y)
+      if (s[S.Stage] === 2) c.scale(1.65, 1.65)
       c.scale(dx < 0 ? -1 : 1, 1)
       c.rotate(Math.atan2(dy, abs(dx) + 0.4))
       const tail = -0.36 + 0.065 * sin(t * 17 + i)
@@ -318,11 +355,11 @@ export function scene(
       ellipse(0.18, -0.006, 0.019, 0.019, '#052332')
       c.restore()
     }
-    if (deep > 0.2) {
+    if (deep > 0.2 && px > 298) {
       c.save()
       c.globalAlpha = deep
       for (let i = 0; i < 72; i++) {
-        const x = 121 + noise(i + 16) * 57,
+        const x = 313 + noise(i + 16) * 70,
           y = 36 + noise(i + 2) * 13 + sin(i + t * 0.4)
         if (x < left - 2 || x > right + 2) continue
         const rad = 0.12 + noise(i + 23) * 0.41
@@ -342,20 +379,6 @@ export function scene(
             0.024,
           )
       }
-      c.restore()
-    }
-    if (other) {
-      const glow = c.createRadialGradient(150, 46, 1, 150, 46, 18)
-      glow.addColorStop(0, '#f6e2a4')
-      glow.addColorStop(0.4, '#49dfd6aa')
-      glow.addColorStop(1, '#a581fb00')
-      c.save()
-      c.globalAlpha = other
-      c.fillStyle = glow
-      c.fillRect(130, 26, 40, 40)
-      c.globalAlpha =
-        other * (0.26 + max(0, 1 - abs(s[16] - s[32]) * 0.98) * (s[19] === 4 ? 0.62 : 0))
-      orca(c, 150 + sin(t * 0.25) * 2, 43, 3, -1, -0.13, t * 0.8, 0.25, 0, 0, 0)
       c.restore()
     }
     const age = s[16],
@@ -480,7 +503,7 @@ export function scene(
       }
     }
     for (let i = Math.floor(left); i < right; i++) {
-      if (noise(i + 2) > 0.72 && floor(i) - 5 < bottom) {
+      if (i < 135 && noise(i + 2) > 0.72 && floor(i) - 5 < bottom) {
         c.globalAlpha = 0.14 + 0.86 * clamp((abs(px - i) - 1.4) / 2)
         kelp(i, floor(i) + 0.6, 1.2 + noise(i + 8) * 3.2, t, true)
         c.globalAlpha = 1
@@ -496,7 +519,7 @@ export function scene(
       max(w, H) * 0.68,
     )
     vignette.addColorStop(0, '#00142800')
-    vignette.addColorStop(1, s[6] < 0.2 ? '#781526eb' : '#001023be')
+    vignette.addColorStop(1, s[6] < 0.2 || s[S.HitAge] < 0.65 ? '#781526eb' : '#001023be')
     c.fillStyle = vignette
     c.fillRect(0, 0, w, H)
   }
@@ -504,8 +527,8 @@ export function scene(
     draw,
     events,
     reset() {
-      cx = 13
-      cy = 4.8
+      cx = s[0]
+      cy = s[1]
       face = 1
       drops = []
     },

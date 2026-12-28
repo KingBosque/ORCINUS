@@ -111,6 +111,7 @@
       border-color: #ffedc8;
     }
     #bar {
+      pointer-events: none;
       position: fixed;
       left: 2vw;
       right: 2vw;
@@ -277,6 +278,75 @@
         font-size: 13vw;
       }
     }
+    #chapter {
+      position: absolute;
+      top: 7%;
+      left: 15%;
+      width: 70%;
+      font:
+        normal clamp(18px, 3.9vh, 34px) Georgia,
+        serif;
+      text-align: center;
+      letter-spacing: 0.1em;
+      text-shadow: 0 2px 8px #001126;
+      transition: opacity 0.7s;
+    }
+    #chapter small {
+      display: block;
+      color: #ffe4ab;
+      font:
+        11px Arial,
+        sans-serif;
+      letter-spacing: 0.33em;
+      margin-bottom: 7px;
+    }
+    #hint {
+      padding: 0 12%;
+      line-height: 1.6;
+      text-shadow:
+        0 1px 5px black,
+        0 0 12px #002039;
+    }
+    #bearing {
+      color: #ffe4ab;
+    }
+    #new {
+      display: block;
+      margin: auto;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+    }
+    @media (max-width: 680px) {
+      #chapter {
+        top: 20%;
+        font-size: 18px;
+      }
+      #track {
+        width: 66px;
+      }
+    }
+    @media (max-height: 490px) {
+      #title {
+        padding: 2vh 0 4vh;
+      }
+      #crest {
+        width: 86px;
+      }
+      #begin {
+        padding: 10px;
+      }
+      #new {
+        padding: 5px;
+      }
+      #chapter {
+        top: 10%;
+      }
+      #hint {
+        padding: 0 22%;
+        bottom: 4%;
+        font-size: 11px;
+      }
+    }
   </style>
   <canvas aria-label="ORCINUS, a side view of a coastal sea pen"></canvas>
   <section id="title">
@@ -294,7 +364,9 @@
       <h1>ORCINUS</h1>
       <div id="subtitle">The Whale of the Underworld</div>
     </div>
-    <button id="begin" disabled>Loading</button>
+    <div>
+      <button id="begin" disabled>Loading</button><button id="new" hidden>New journey</button>
+    </div>
   </section>
   <div id="bar">
     <button id="help">
@@ -317,6 +389,7 @@
     <button id="pause" aria-label="Pause">
       <svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 4V20M16 4V20" /></svg>
     </button>
+    <div id="chapter"></div>
     <div id="hint"></div>
   </section>
   <section hidden id="touch">
@@ -329,6 +402,7 @@
   <section hidden id="menu">
     <article>
       <h2>Controls</h2>
+      <p id="bearing"></p>
       <div class="row">Swim<span>WASD / arrows · Left stick</span></div>
       <div class="row">Surge<span>Shift · RT</span></div>
       <div class="row">Brake & precision<span>Space · LT</span></div>
@@ -339,12 +413,13 @@
         Release to glide. Rise gently for air, or surge upward from depth to breach. Swim right to
         the gate and listen for a call.
       </p>
-      <label>Show breath gauge<input type="checkbox" id="gauge" checked /></label>
+      <label>Show guidance<input type="checkbox" id="guide" checked /></label
+      ><label>Show breath gauge<input type="checkbox" id="gauge" checked /></label>
       <label>Steady camera<input type="checkbox" id="steady" /></label>
       <label>Lower graphics detail<input type="checkbox" id="low" /></label>
       <label>Mute sound<input type="checkbox" id="mute" /></label>
       <div id="options">
-        <button id="resume">Back</button><button id="restart">Restart</button
+        <button id="resume">Back</button><button id="restart">Retry passage</button
         ><button id="quit">Title</button>
       </div>
     </article>

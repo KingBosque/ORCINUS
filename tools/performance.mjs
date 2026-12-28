@@ -10,7 +10,8 @@ try {
     if (low) {
       await page.keyboard.press('Escape')
       await page.check('#low')
-      await page.click('#restart')
+      await page.click('#quit')
+      await page.click('#new')
     }
     await page.keyboard.down('ArrowRight')
     await page.keyboard.down('Shift')
