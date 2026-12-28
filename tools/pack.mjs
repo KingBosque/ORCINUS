@@ -1,0 +1,16 @@
+import { build } from 'esbuild'
+import fs from 'node:fs'
+const encoded = (f) => fs.readFileSync(f, 'base64')
+const art = (name) => JSON.stringify('data:image/webp;base64,' + encoded('src/' + name + '.webp'))
+const js = await build({
+  entryPoints: ['src/main.ts'],
+  write: false,
+  bundle: true,
+  minify: true,
+  target: 'es2022',
+  define: { WASM: JSON.stringify(encoded('build/sea.wasm')), REEF: art('reef'), SKY: art('sky') },
+})
+fs.writeFileSync(
+  'build/ORCINUS.html',
+  fs.readFileSync('src/index.html', 'utf8').replace('/*BUNDLE*/', () => js.outputFiles[0].text),
+)

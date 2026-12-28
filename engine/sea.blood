@@ -1,0 +1,305 @@
+namespace sea
+
+// All positions in metres. Positive y points down from mean sea level.
+// The single allocated slice is owned by the simulation. See src/sim.ts for the ABI.
+fn length(x: f64, y: f64) -> f64 { std.f64.sqrt(x*x + y*y) }
+fn sat(a: f64) -> f64 { std.f64.clamp(a, 0.0, 1.0) }
+fn ease(a: f64) -> f64 {
+    let z = sat(a)
+    z*z*(3.0-2.0*z)
+}
+fn bed(x: f64) -> f64 {
+    13.0 + 10.0*ease((x-34.0)/24.0) - 7.0*ease((x-69.0)/12.0)
+    + 33.0*ease((x-90.0)/49.0) - 33.0*ease((x-163.0)/33.0)
+    + 1.3*std.f64.sin(x*0.29)*ease((x-35.0)/10.0)
+}
+@export("floor_at")
+pub fn floor_at(x: f64) -> f64 { bed(x) }
+
+@export("reset")
+pub fn reset(mut s: [f64]) {
+    let i: u64 = 0
+    while i < 108 {
+        s[i] = 0.0
+        i += 1
+    }
+    s[0] = 13.0
+    s[1] = 6.0
+    s[4] = 1.0
+    s[6] = 1.0
+    s[10] = 21.5
+    s[11] = 3.4
+    s[16] = 10.0
+    s[20] = 10.0
+    s[21] = 65.0
+    s[22] = 8.0
+    s[25] = 10.0
+    seed_shoal(mut s)
+}
+
+// Resolve the normal component only. A glancing blow keeps its tangent.
+fn contact(mut s: [f64], nx: f64, ny: f64, overlap: f64) {
+    if overlap > 0.0 {
+        s[0] += nx * overlap
+        s[1] += ny * overlap
+        let impact = -(s[2]*nx+s[3]*ny)
+        if impact > 0.0 {
+            s[2] += 1.22*impact*nx
+            s[3] += 1.22*impact*ny
+            s[29] = std.f64.max(s[29], impact)
+        }
+    }
+}
+
+fn hull(mut s: [f64], offset: f64, radius: f64) {
+    let x = s[0] + offset * s[4] * std.f64.cos(s[5])
+    let y = s[1] + offset * std.f64.sin(s[5])
+    let slope = (bed(x+0.1)-bed(x-0.1))*5.0
+    let norm = length(slope, 1.0)
+    contact(mut s, slope/norm, -1.0/norm, radius+(y-bed(x))/norm)
+    contact(mut s, 1.0, 0.0, radius-x)
+    contact(mut s, -1.0, 0.0, x+radius-200.0)
+    if s[9] < 1.0 && y-radius < 13.0*(1.0-s[9]) {
+        contact(mut s, -1.0, 0.0, x+radius-33.0)
+    }
+    let dx = s[10]-x
+    let dy = s[11]-y
+    let d = length(dx,dy)
+    if d < radius+0.52 && d > 0.0001 {
+        let nx = dx/d
+        let ny = dy/d
+        let j = std.f64.max(0.0, (s[2]-s[12])*nx+(s[3]-s[13])*ny)
+        s[10] += nx*(radius+0.52-d)
+        s[11] += ny*(radius+0.52-d)
+        s[12] += nx*j*1.58
+        s[13] += ny*j*1.58
+        s[2] -= nx*j*0.11
+        s[3] -= ny*j*0.11
+        s[30] = std.f64.max(s[30], j)
+    }
+}
+
+fn swim(mut s: [f64], x: f64, y: f64, power: f64, brake: f64, dt: f64) {
+    let amount = sat(length(x,y))
+    let speed = length(s[2],s[3])
+    let effort = amount*(1.0-0.75*brake)
+    let top = (6.4+10.6*power)*(1.0-0.64*brake)
+    let drag = 0.38+speed*0.043+brake*5.6
+    let steer = 5.2-2.9*sat(speed/15.0)+brake*3.0
+    let gain = steer*amount+drag*(1.0-amount)
+    let ax = top*x*steer-gain*s[2]
+    let ay = top*y*steer-gain*s[3]
+    let limit = 19.0+power*16.0+brake*31.0
+    let k = dt*limit/std.f64.max(limit,length(ax,ay))
+    s[2] += ax*k
+    s[3] += ay*k
+    // A tide pours over the sill.
+    s[35] = 1.7*ease((s[0]-70.0)/10.0)*ease((114.0-s[0])/19.0)*ease(s[1]/10.0)
+    s[2] += dt*s[35]
+    s[36] += (effort*(0.57+0.43*power)-s[36])*dt*6.0
+    s[37] += dt*(1.15+s[36]*7.5)
+    if x*s[4] < -0.12 && s[2]*s[4] < 1.6 {
+        s[4] = -s[4]
+    }
+    let pitch = s[5]*0.96
+    if amount > 0.05 {
+        pitch = std.f64.atan2(y,std.f64.abs(x))
+    } else if speed > 0.7 {
+        pitch = std.f64.atan2(s[3],std.f64.abs(s[2]))
+    }
+    if s[1] < 0.65 && s[3] > -6.6 && y <= 0.0 {
+        pitch *= sat(s[1]/0.65)
+    }
+    s[5] += std.f64.clamp((pitch-s[5])*9.0,-5.8,5.8)*dt
+}
+
+@export("step")
+pub fn step(mut s: [f64], ix: f64, iy: f64, boost: f64, stop: f64, ping: i32, call: i32) {
+    let dt = 1.0/120.0
+    let n = std.f64.max(1.0,length(ix,iy))
+    s[8] += dt
+    s[27] = 0.0
+    s[28] = 0.0
+    s[29] = 0.0
+    s[30] = 0.0
+    s[31] = 0.0
+    if s[7] > 0.0 {
+        s[3] += 12.4*dt
+        s[5] += (std.f64.atan2(s[3],std.f64.abs(s[2])+2.0)-s[5])*dt*4.5
+        s[36] *= 0.97
+    } else {
+        swim(mut s,ix/n,iy/n,sat(boost),sat(stop),dt)
+    }
+    s[0] += s[2]*dt
+    s[1] += s[3]*dt
+    if s[7] == 0.0 && s[1] < 0.26 {
+        if s[3] < -7.0 {
+            s[7] = 1.0
+            s[27] = -s[3]
+        } else {
+            s[1] = 0.26
+            s[3] = std.f64.max(s[3],0.0)
+        }
+    } else if s[7] > 0.0 && s[1] >= 0.26 {
+        s[7] = 0.0
+        s[28] = s[3]
+        s[3] *= 0.78
+    }
+    if s[0] > 22.0 || s[9] > 0.0 { s[9] = sat(s[9]+dt*0.49) }
+    hull(mut s, 1.95, 0.67)
+    hull(mut s, -1.35, 0.51)
+    hull(mut s, 0.45, 0.89)
+
+    s[12] += ((21.5-s[10])*0.65-1.05*s[12])*dt
+    s[13] += ((3.4-s[11])*1.25-1.1*s[13])*dt
+    s[10] = std.f64.clamp(s[10]+s[12]*dt,0.6,32.4)
+    s[11] = std.f64.clamp(s[11]+s[13]*dt,-2.0,12.4)
+
+    let deep = ease((s[1]-31.0)/8.0)*ease((s[0]-122.0)/10.0)*ease((176.0-s[0])/10.0)
+    s[26] = deep
+    if s[1] + 1.18*std.f64.sin(s[5]) < 0.59 {
+        if s[6] < 0.986 { s[31] = 1.0 }
+        s[6] = 1.0
+    } else {
+        s[6] = sat(s[6]+dt*(deep*0.16-0.01))
+        if s[6] <= 0.0 {
+            let outside = s[0] > 33.0
+            reset(mut s)
+            if outside {
+                s[0] = 43.0
+                s[9] = 1.0
+            }
+            s[1] = 0.4
+            s[31] = 2.0
+        }
+    }
+    shoal(mut s,dt)
+    sound(mut s,ping,call,dt)
+}
+
+// One pulse in flight. Its first strong reflector is fixed at emission.
+fn sound(mut s: [f64], ping: i32, call: i32, dt: f64) {
+    s[16] += dt
+    s[20] += dt
+    s[25] += dt
+    if ping != 0 && s[16] > 1.86 && s[7] == 0.0 {
+        s[16] = 0.0
+        s[14] = s[0]
+        s[15] = s[1]
+        s[17] = s[0]
+        s[18] = bed(s[0])
+        s[19] = 1.0
+        if s[0] < 33.0 && s[9] < 1.0 {
+            s[17] = 33.0
+            s[18] = s[1]
+            s[19] = 2.0
+            if s[4] < 0.0 { s[17] = 0.0 }
+        } else if s[26] > 0.5 {
+            s[17] = 150.0
+            s[18] = 44.0
+            s[19] = 4.0
+        } else if s[0] < 12.0 && s[4] < 0.0 {
+            s[17] = 0.0
+            s[18] = s[1]
+            s[19] = 2.0
+        } else if s[0] > 180.0 && s[4] > 0.0 {
+            s[17] = 200.0
+            s[18] = s[1]
+            s[19] = 2.0
+        } else if length(s[48]-s[0],s[49]-s[1]) < 14.0 {
+            s[17] = s[48]
+            s[18] = s[49]
+            s[19] = 5.0
+        } else if length(s[21]-s[0],s[22]-s[1]) < 24.0 {
+            s[17] = s[21]
+            s[18] = s[22]
+            s[19] = 3.0
+        }
+        s[32] = length(s[17]-s[14],s[18]-s[15])/33.0
+        if s[32] > 0.92 { s[19] = 0.0 }
+    }
+    if call != 0 && s[20] > 2.4 && s[7] == 0.0 {
+        s[20] = 0.0
+        s[33] = s[0]
+        s[34] = s[1]
+        if s[0] > 33.0 {
+            s[25] = -0.48-length(s[21]-s[0],s[22]-s[1])/65.0
+            s[24] = 1.0
+        }
+    }
+    if s[0] > 42.0 && s[23] == 0.0 {
+        s[23] = 1.0
+        if s[24] == 0.0 { s[25] = -0.45 }
+    }
+    let tx = 64.0+9.0*std.f64.sin(s[8]*0.25)
+    let ty = 7.0+3.0*std.f64.sin(s[8]*0.48)
+    if s[24] > 0.0 {
+        tx = std.f64.clamp(s[0]+7.0,43.0,149.0)
+        ty = std.f64.clamp(s[1]+2.0,2.0,bed(s[21])-2.5)
+        if s[0] > 105.0 {
+            ty = std.f64.min(bed(s[21])-3.0,41.0)
+        }
+    }
+    s[38] += (std.f64.clamp((tx-s[21])*1.2,-10.0,10.0)-s[38])*dt*2.8
+    s[39] += (std.f64.clamp((ty-s[22])*1.2,-7.0,7.0)-s[39])*dt*2.8
+    s[21] += s[38]*dt
+    s[22] = std.f64.min(s[22]+s[39]*dt,bed(s[21])-1.6)
+    if s[24] > 0.0 && s[0] > 109.0 && s[0] < 170.0 && s[1] < 32.0 && s[25] > 5.0 {
+        s[25] = 0.0
+    }
+    if s[25] >= 0.0 && s[25] < dt {
+        s[40] = s[21]
+        s[41] = s[22]
+    }
+}
+
+// Ten herring. Rest positions travel together, but each fish responds to the
+// nearest approaching animal and conserves the impulse of a direct hit.
+fn seed_shoal(mut s: [f64]) {
+    let i: u64 = 48
+    let a = 0.0
+    while i < 108 {
+        s[i+4] = 3.0*std.f64.sin(a*4.1)
+        s[i+5] = 1.2*std.f64.sin(a*1.7)
+        s[i] = 77.0+s[i+4]
+        s[i+1] = 8.0+s[i+5]
+        a += 1.0
+        i += 6
+    }
+}
+
+fn shoal(mut s: [f64], dt: f64) {
+    s[42] = 0.0
+    let i: u64 = 48
+    let tx = 77.0+7.0*std.f64.sin(s[8]*0.44)
+    let ty = 8.0+2.1*std.f64.sin(s[8]*0.67)
+    let fx = std.f64.cos(s[5])*s[4]
+    let fy = std.f64.sin(s[5])
+    while i < 108 {
+        let x = s[i]
+        let y = s[i+1]
+        let dx = x-s[0]-fx*2.35
+        let dy = y-s[1]-fy*2.35
+        let d = std.f64.max(0.01,length(dx,dy))
+        let ax = x-s[21]
+        let ay = y-s[22]
+        let a = std.f64.max(0.01,length(ax,ay))
+        let fear = 9.5*sat((5.0-d)*0.32)/d
+        let herd = 6.8*sat((4.0-a)*0.42)*s[24]/a
+        let vx = std.f64.clamp((tx+s[i+4]-x)*0.9,-4.0,4.0)+fear*dx+herd*ax
+        let vy = std.f64.clamp((ty+s[i+5]-y)*1.3,-3.0,3.0)+fear*dy+herd*ay
+        s[i+2] += (vx-s[i+2])*dt*3.2
+        s[i+3] += (vy-s[i+3])*dt*3.2
+        if d < 0.91 {
+            let impulse = ((s[2]-s[i+2])*dx+(s[3]-s[i+3])*dy)/d
+            if impulse > 0.0 {
+                s[i+2] += 1.35*impulse*dx/d
+                s[i+3] += 1.35*impulse*dy/d
+                s[42] = std.f64.max(s[42],impulse)
+            }
+        }
+        s[i] = std.f64.clamp(x+s[i+2]*dt,39.0,190.0)
+        s[i+1] = std.f64.clamp(y+s[i+3]*dt,0.48,bed(s[i])-0.48)
+        i += 6
+    }
+}
