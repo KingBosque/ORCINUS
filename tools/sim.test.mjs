@@ -147,6 +147,7 @@ test('slow ascent stops under thin ice, an upward strike opens it', () => {
 test('a call alone cannot open the whale fall and a pulse has travel time', () => {
   const { s, go, resume } = game()
   resume(4)
+  s[205] = 1
   s[0] = 285
   s[1] = 53
   go(300, 0, 0, 0, 1, () => {}, false, true)
@@ -333,4 +334,99 @@ test('staying in the gaze keeps the cage closed, and blind ramming fails', () =>
   go(1, 1, 0, 1)
   assert.ok(s[2] < 0)
   assert.equal(s[170], 1)
+})
+test('a hard brake produces one fluke strike, cruising and holding do not repeat', () => {
+  const { s, resume, go } = game()
+  resume(13)
+  go(90, 1, 0, 0)
+  go(1, 0, 0, 0, 1)
+  assert.ok(s[181] > 1)
+  go(90, 1, 0, 1)
+  go(1, 0, 0, 0, 1)
+  assert.equal(s[181], 0)
+  assert.ok(s[182] < s[0])
+  go(150, 0, 0, 0, 1)
+  assert.ok(s[181] > 1)
+})
+test('the depth fan stops at the lip, retains its origin and sees the shaft', () => {
+  const { s, resume, go } = game()
+  resume(4)
+  s[0] = 270
+  s[1] = 13
+  go(1, 0, 0, 0, 0, undefined, true)
+  assert.ok(s[212] >= 11 && s[212] < 12)
+  go(240, -1, 0, 1)
+  assert.equal(s[14], 270)
+  s[0] = 245
+  go(1, 0, 0, 0, 0, undefined, true)
+  assert.ok(s[212] >= 36)
+})
+test('the shark takes the squid unprompted and a fluke hit interrupts commitment', () => {
+  const { s, resume, go } = game()
+  resume(4)
+  let feed = false
+  go(2400, 0, 0, 0, 1, () => {
+    if (s[197] > 0) feed = true
+  })
+  assert.ok(feed)
+  go(1)
+  s[0] = 263
+  s[1] = 80
+  s[2] = 14
+  s[186] = 254
+  s[187] = 80
+  s[200] = 0.3
+  s[188] = 21
+  go(1, 0, 0, 0, 1)
+  assert.equal(s[200], 0)
+  assert.ok(s[191] > 4)
+})
+test('a call from the bones cannot abandon the separated hunter', () => {
+  const { s, resume, go } = game()
+  resume(4)
+  s[0] = 295
+  s[1] = 54
+  go(150, 0, 0, 0, 1, undefined, true)
+  assert.equal(s[110], 1)
+  go(1, 0, 0, 0, 1, undefined, false, true)
+  assert.equal(s[111], 0)
+})
+test('only the preserved hunt rewinds to the same positions', () => {
+  const { s, resume, go } = game()
+  resume(17)
+  go(1)
+  const start = [s[186], s[192]]
+  go(630)
+  assert.notDeepEqual([s[186], s[192]], start)
+  for (let i = 0; i < 400 && s[201] > 0; i++) go(1)
+  assert.deepEqual([s[186], s[192]], start)
+})
+test('braking ahead of the Borrower and the closing tide buys space', () => {
+  const { s, resume, go } = game()
+  resume(15)
+  s[162] = 1
+  s[0] = 1200
+  s[166] = 1191
+  s[2] = 14
+  go(1, 0, 0, 0, 1)
+  assert.ok(s[166] < 1170)
+  resume(18)
+  s[0] = 1545
+  s[168] = 1537
+  s[2] = 14
+  go(1, 0, 0, 0, 1)
+  assert.ok(s[168] < 1522)
+})
+test('freeing the repeating hunt steadies the seam and prolongs its echo', () => {
+  for (const freed of [0, 1]) {
+    const { s, resume, go } = game()
+    resume(19)
+    s[0] = 1754
+    s[1] = 39
+    s[170] = 1
+    s[207] = freed
+    go(125, 0, 0, 0, 1, undefined, true)
+    assert.equal(s[177] > 5, !!freed)
+    assert.ok(Math.abs(s[173] - 39) < (freed ? 3.1 : 8.1))
+  }
 })

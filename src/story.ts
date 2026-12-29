@@ -55,7 +55,27 @@ export function bearing(s: Float64Array) {
     return 'Pass beneath the second hull'
   }
   if (stage === 4) {
-    if (x < 252) return 'Catch a breath beyond the wreck'
+    if (!s[205]) {
+      if (y < 24)
+        return x > 258
+          ? 'A call under the western edge of the reef'
+          : 'Take a breath. Dive down the west wall'
+      if (y < 69)
+        return x < 250
+          ? 'Dive past the second ledge'
+          : x > 276
+            ? 'Dive below the bones, then turn west'
+            : 'Swim around either end of the lower shelf'
+      if (
+        Math.hypot(x - 259, y - 92) < 13 &&
+        (s[191] > 0 || Math.hypot(x - s[186], y - s[187]) > 11)
+      )
+        return 'Call beside the stranded hunter'
+      if (s[190] > 0) return 'Meet the charge or brake hard after a surge'
+      return 'Drive off the shark or slip past while it feeds'
+    }
+    if (y > 60)
+      return x < 279 ? 'Follow your companion east under the shelf' : 'Rise to the whale bones'
     if (s[S.Open]) return 'Follow the light beneath the cliff'
     if (y < 33) return 'Follow the sound down the canyon'
     if (x < 272) return 'Trace the spine to the right'
@@ -150,6 +170,10 @@ export function bearing(s: Float64Array) {
       ? 'Follow the moving gaps between its ribs'
       : 'Swim out past the crown of the mountain'
   if (stage === 17) {
+    if (y > 70 && s[S.GlassOpen]) return 'Rise beyond the east tip of the reef'
+    if (y > 70) return 'The same hunt repeats. Strike the shark to break the loop'
+    if (!s[S.GlassOpen] && x > 1485 && y >= 49)
+      return 'Something moves under the ledge. Dive or return west to the float'
     if (s[S.GlassOpen]) return 'Take the pod east through the broken glass'
     if (s[S.Rebound]) return 'Return west. Strike the training float at speed'
     return 'Follow the pod to the edge of the bay'
@@ -177,6 +201,13 @@ export function bearing(s: Float64Array) {
   return 'The Far Shore   ·   The sea is open'
 }
 export const shoreCues: Record<number, string> = {
+  43: 'The fluke strike buys you a turn',
+  44: 'The glass recoils',
+  38: 'The shark rolls away. Call to the hunter below.',
+  39: 'Give the shark room or brake hard at speed to strike',
+  40: 'Two calls in the dark. Follow her to the bones.',
+  41: 'The hunt escapes the glass',
+  42: 'The squid disappears in ink',
   20: 'Those teeth wore a familiar voice',
   21: 'The singer slips free. Something follows.',
   22: 'The mountainside answers with a heartbeat',

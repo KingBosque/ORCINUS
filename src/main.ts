@@ -85,6 +85,7 @@ async function start() {
     el('thumb').style.transform = ''
   }
   const key = 'orcinus.v2.passage'
+  let freed = false
   let giant = false
   let bluefin = false
   let rescued = false
@@ -101,6 +102,7 @@ async function start() {
   try {
     if (!sample) {
       spiral = Number(localStorage.getItem(key + '.spiral'))
+      freed = localStorage.getItem(key + '.freed') === '1'
       giant = localStorage.getItem(key + '.giant') === '1'
       bluefin = localStorage.getItem(key + '.bluefin') === '1'
       rescued = localStorage.getItem(key + '.seal') === '1'
@@ -176,6 +178,7 @@ async function start() {
     gate = out = point > 0
     answered = point > 1
     world.resume(point)
+    if (point >= 18 && freed) s[207] = 1
     if (point >= 13 && giant) s[S.Giant] = 20
     if (point >= 3 && bluefin) s[150] = 1
     if (point >= 7 && spiral) {
@@ -214,9 +217,11 @@ async function start() {
     rescued = false
     bluefin = false
     giant = false
+    freed = false
     rememberSpiral(0)
     saved = 0
     try {
+      localStorage.removeItem(key + '.freed')
       localStorage.removeItem(key + '.giant')
       localStorage.removeItem(key + '.bluefin')
       localStorage.removeItem(key + '.seal')
@@ -233,6 +238,7 @@ async function start() {
     view.reset()
     show()
   }
+  el('music').onchange = () => audio.setMusic(checked('music'))
   el('low').onchange = resize
   el('steady').toggleAttribute('checked', matchMedia('(prefers-reduced-motion: reduce)').matches)
   function press(code: string) {
@@ -344,6 +350,12 @@ async function start() {
     if (s[S.Cue] === 7) message('The pod turns toward the rising light', 4)
     if (s[S.Cue] === 8) message('A little breath beside your own', 2.5)
     if (s[S.Cue] === 9) message('Together again   ·   Beyond the ice, a much larger voice', 5)
+    if (s[S.Cue] === 41) {
+      freed = true
+      try {
+        if (!sample) localStorage.setItem(key + '.freed', '1')
+      } catch {}
+    }
     if (s[S.Cue] === 33) {
       giant = true
       try {

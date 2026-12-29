@@ -1,0 +1,169 @@
+namespace sea
+
+// A hard brake at speed throws a single pressure front from the flukes.
+// 181 age, 182-183 centre, 184 latch. No new input and no auto-repeat.
+fn fluke(mut s: [f64], stop: f64, dt:f64) {
+    s[181] += dt
+    if stop < 0.4 { s[184] = 0.0 }
+    if stop > 0.72 && s[184] == 0.0 {
+        s[184] = 1.0
+        if s[7] == 0.0 && length(s[2],s[3]) > 9.0 && s[181] > 0.65 {
+            s[181] = 0.0
+            s[182] = s[0]-2.5*s[4]*std.f64.cos(s[5])
+            s[183] = s[1]-2.5*std.f64.sin(s[5])
+        }
+    }
+}
+
+// The two basins share a predator and a jetting squid. In the preserved
+// bay the chase rewinds until an outside impact breaks the recurrence.
+// 185 region, 186-189 shark position and velocity, 190 windup, 191 stun,
+// 192-195 squid, 196 jet cooldown, 197 respawn, 198-199 aim, 200 charge.
+fn reefLife(mut s:[f64], dt:f64) {
+    if s[16] == 0.0 { fan(mut s) }
+    let stage = s[108]
+    if stage != 4.0 && stage != 17.0 { return }
+    let ghost = stage == 17.0
+    let a:f64 = 244.0
+    let h:f64 = 80.0
+    if ghost { a = 1440.0
+        h = 82.0 }
+    let x = s[0]
+    let y = s[1]
+    s[201] += dt
+    if s[185] != stage || (ghost && s[201] > 8.0 && s[165] == 0.0) {
+        s[185] = stage
+        s[186] = a+28.0
+        s[187] = h
+        s[192] = a+12.0
+        s[193] = h+4.0
+        let i:u64 = 188
+        while i <= 204 {
+            if i != 192 && i != 193 { s[i] = 0.0 }
+            i += 1
+        }
+    }
+    let dx = x-s[186]
+    let dy = y-s[187]
+    let dist = length(dx,dy)
+    let present = y > 69.0 && x > a-9.0 && x < a+46.0
+    let threat = present && dist < 24.0 && (length(s[2],s[3]) > 4.0 || s[16] < 1.4 || dist < 8.0)
+    if s[197] > 0.0 { s[197] -= dt }
+    else {
+        let fx = s[186]-s[192]
+        let fy = s[187]-s[193]
+        if present && length(x-s[192],y-s[193]) < length(fx,fy) {
+            fx = x-s[192]
+            fy = y-s[193]
+        }
+        s[196] -= dt
+        if length(fx,fy) < 10.0 && s[196] <= 0.0 {
+            let n = std.f64.max(length(fx,fy),0.2)
+            s[194] = -17.0*fx/n
+            s[195] = -17.0*fy/n
+            s[196] = 2.4
+            s[202] = s[192]
+            s[203] = s[193]
+        }
+        s[194] += dt*((a+18.0-s[192])*0.55-s[194]*1.4)
+        s[195] += dt*((h+4.0*std.f64.sin(s[201])-s[193])-s[195]*1.5)
+        s[192] = std.f64.clamp(s[192]+dt*s[194],a,a+33.0)
+        s[193] = std.f64.clamp(s[193]+dt*s[195],h-6.0,h+7.0)
+        if length(s[186]-s[192],s[187]-s[193]) < 3.4 && s[191] <= 0.0 { s[197] = 4.0 }
+        if present && length(s[192]-x,s[193]-y)<3.2 && length(s[2],s[3])>6.0 {
+            s[197] = 4.0
+            s[191] = 5.0
+            s[112] = 42.0
+        }
+    }
+    s[191] -= dt
+    s[204] -= dt
+    if s[191] > 0.0 {
+        s[188] *= 0.98
+        s[189] *= 0.98
+    } else if s[200] > 0.0 {
+        s[200] -= dt
+        if dist < 4.0 {
+            s[2] = s[188]*0.85
+            s[3] = s[189]*0.85
+            s[29] = 16.0
+            s[112] = 39.0
+            s[200] = 0.0
+            s[204] = 2.0
+        }
+    } else if s[190] > 0.0 {
+        s[190] -= dt
+        if s[190] <= 0.0 {
+            s[188] = s[198]*23.0
+            s[189] = s[199]*23.0
+            s[200] = 0.85
+            s[204] = 2.5
+        }
+    } else if threat && s[204] <= 0.0 {
+        s[190] = 1.0
+        s[198] = dx/std.f64.max(0.1,dist)
+        s[199] = dy/std.f64.max(0.1,dist)
+        s[188] = s[198]*0.3
+        s[189] = s[199]*0.3
+    } else {
+        let vx = s[192]-s[186]
+        let vy = s[193]-s[187]
+        if s[197] > 0.0 { vx = a+17.0-s[186]
+            vy = h-s[187] }
+        s[188] += dt*2.2*(std.f64.clamp(vx,-8.0,8.0)-s[188])
+        s[189] += dt*2.2*(std.f64.clamp(vy,-6.0,6.0)-s[189])
+    }
+    let ram = dist < 6.0 && -dx*s[2]-dy*s[3] > 8.0*dist
+    let slap = s[181] == 0.0 && length(s[182]-s[186],s[183]-s[187]) < 10.0
+    if present && (ram || slap) && s[191] <= 0.0 {
+        s[191] = 5.0
+        s[190] = 0.0
+        s[200] = 0.0
+        s[188] = -dx*3.0
+        s[189] = -dy*2.0
+        s[29] = 13.0
+        s[112] = 38.0
+        if ghost && s[165] == 0.0 { s[165] = 1.0
+            s[207] = 1.0
+            s[112] = 41.0 }
+    }
+    s[186] = std.f64.clamp(s[186]+dt*s[188],a,a+33.0)
+    s[187] = std.f64.clamp(s[187]+dt*s[189],h-6.0,h+6.0)
+    if !ghost && s[205] == 0.0 && present && s[20] == 0.0 && length(x-259.0,y-92.0)<13.0 {
+        if s[191] > 0.0 || dist > 11.0 {
+            s[205] = 1.0
+            s[112] = 40.0
+        } else { s[112] = 39.0 }
+    }
+    // The rescued hunter shoulders the pursuer aside on the way out.
+    if !ghost && s[205] > 0.0 {
+        s[206] += dt
+        if s[206] < 3.2 && length(s[186]-(259.0+s[206]*7.0),s[187]-85.0)<7.5 {
+            s[191] = 2.0
+            s[190] = 0.0
+            s[200] = 0.0
+            s[188] = 17.0
+            s[189] = -6.0
+        }
+    }
+}
+
+// First-return depth fan. Ray endpoints remain fixed at emission.
+fn fan(mut s:[f64]) {
+    let i:u64 = 0
+    let j:f64 = 0.0
+    while i < 16 {
+        let u = std.f64.cos(j*0.392699)
+        let v = std.f64.sin(j*0.392699)
+        let r:f64 = 1.0
+        while r < 36.0 {
+            let x = s[0]+u*r
+            let y = s[1]+v*r
+            if y >= bed(x) || y <= roof(x) || y <= 0.0 || x <= 0.0 || (x>258.0 && x<294.0 && y>24.0 && y<34.0) || (x>250.0 && x<276.0 && y>60.0 && y<68.0) || (x>1438.0 && x<1485.0 && y>64.0 && y<71.0) || (x>349.0 && x<377.0 && y>49.0 && y<61.0) || (x>360.0 && x<393.0 && y>77.0 && y<84.0 && (s[154]==0.0 || x<374.0 || x>386.0)) || (x>168.0 && x<201.0 && y>10.0 && y<32.0) { break }
+            r += 0.75
+        }
+        s[208+i] = r
+        i += 1
+        j += 1.0
+    }
+}

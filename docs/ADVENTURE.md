@@ -1,0 +1,34 @@
+# Adventure pass · The hunt below
+
+[Far Shore checkpoint](https://github.com/KingBosque/ORCINUS/tree/checkpoint/far-shore) · [Before](before-dive.webm) · [After](after-dive.webm)
+
+## Critique and design decisions
+
+A rehearsed swim used to go from a surface breath to the skeleton in one diagonal. The wreck taught route choice, then the canyon immediately discarded it. The matriarch could disappear without affecting the crossing. The late bay evoked a cage with circling animals but nothing that could actually reset. The chase and boss already rewarded reading and changing direction. Adding distance to those would have diluted them. I left the stage order, movement tuning and ending intact.
+
+In the recordings the same timed down, right, down and left probe ends near the bones in the old version and against the lower shelf in the new one. These are silent browser captures with wall-clock input, not synchronized physics traces. That wrong turn exposed how easily the player could lose the sound source. The gold arcs beside the player now point toward the stranded hunter. In an early capture the shark obscured her. I lowered the waiting position and widened the deep camera. The animals can still overlap when moving.
+
+## Route spoilers
+
+- **The Whale Fall.** Breathe at the wreck exit. The two ledges overlap but have different ends. Dive west of both, or follow the skeleton down around the eastern lip and double back below it. Echo from different depths to read the gaps. Heavy strokes spend more breath at depth here. You can return to air by either shaft.
+- **The feeding ground.** The shark follows and eats a squid. When pursued the squid jets away and leaves ink. You can move in during a feed, intercept the squid, ram the shark, or draw a charge then brake hard at speed. Call near the waiting orca with the shark clear or stunned. She can push the shark away as she leaves. Follow her east under the lower ledge and up to the skull. Echo and call. A shortcut directly to the bones no longer leaves the hunter behind.
+- **The return.** Hard braking also scatters herring and can interrupt the armored hunter. Try it just ahead of the Borrower or the advancing glass. Timing matters. Holding the brake will not repeat a strike.
+- **The Perfect Bay.** You can still turn back to the orange float. Alternatively dive down either side of the submerged shelf. The same pair is trapped in an eight-second recurrence. A hit on the shark frees the hunt and opens the glass. That route slows the Witness's seam and extends its exposure from four to seven seconds. A normal chapter save remembers the outcome. Practice chapters use their own progress.
+- **Listening.** The original procedural score uses quiet pitched voices, a moving bass, faster dissonance during danger and a reversed contour in the bay. It leaves room for the two calls in the graveyard and drops out at low breath. Pause to disable Adaptive music independently of effects. Existing voices and the new score use Web Audio.
+
+## Comparative evidence
+
+I inspected downloaded reference maps locally for analysis and sampled the three preview frames from each linked recording. No game ROM, footage, soundtrack or map is included. The frames are sparse. They cannot establish actual controller latency, precise encounter lengths, musical timing or enemy attack cadence. I did not emulate the references or watch continuous playback.
+
+- [Genesis recording](https://www.youtube.com/watch?v=WcAHjSKcwOs) and [map archive](https://www.eccoonline.net/sonar-maps/). Medusa Bay puts a tight network of vertical links on the left beside an open field crowded with hazards. Undercaves stacks long lanes with few cross-links. A player can see a nearby destination and still have to decide whether to continue or return for air. The [Genesis walkthrough](https://gamefaqs.gamespot.com/genesis/563323-ecco-the-dolphin/faqs/74701) also illustrates the obscurity of some object interactions. ORCINUS uses offset shelves, directional calls and impact feedback to make wrong approaches informative. It still has fewer connected decisions between landmarks.
+- [Tides recording](https://www.youtube.com/watch?v=_VR4uoVPyzg) and [Skyway map](https://www.eccoonline.net/sonar-maps/ecco2-06-skyway.gif). The map stretches upward with narrow connections. The sampled recording contrasts a warm surface leap with close social framing. The surviving lesson here is a change in what vertical space means, first a route back to air and later a way to intervene in a repeating hunt.
+- [Hanging Waters](https://www.youtube.com/watch?v=Is84oRwpPtY) and [Dreamcast route notes](https://gamefaqs.gamespot.com/dreamcast/197205-ecco-the-dolphin-defender-of-the-future/faqs/16460). Suspended water against distant ground makes the landing a visible stake. Chaining gap crossings with currents also makes a missed approach costly. Keep the landing readable and allow immediate local recovery. The Borrower and tide remain deliberately forgiving.
+- [Coordinated predation study](https://www.sciencedirect.com/science/article/pii/S0960982225007456) informed division of labor and the choice to give a rapid tail movement a physical effect on nearby prey. Shark combat and the pressure radius are fictional. [Spencer Nilsen interview](https://www.sega-16.com/2008/12/interview-spencer-nilsen/) informed the emphasis on negative space between calls and accompaniment.
+
+## Engineering and evidence
+
+Blood owns the 256-double state. Slots 181–184 track brake release and strike, 185–204 the hunt, 205–207 reunion and release, 208–223 ray ranges. Keep the allocation, reset and comparison runner in sync. The fan samples at emission and returns points with distance-dependent delay. It covers the floor, roof, surface and selected major ledges. It does not model every moving obstacle, diffraction or occlusion of all scripted calls. The squid and shark use bounded steering, the departing companion uses a fixed path, and the cave does not simulate a general food web.
+
+The full direct input route moved from about 283 to 297 simulated seconds. The point of the change is how you approach the hunt. The campaign remains compressed, other passages still favor going right, and the late loop is optional enough to miss. Independent playtesting is needed for breath pressure, discoverability, threat, musical balance and replay value.
+
+Run the README checks. The simulation suite includes three complete journeys, untouched feeding, reset versus continuous time, missed calls, pressure timing and both final seam durations. Chromium replay on low detail used the submerged bay route, then checked the save and ending. The live audio probe checks scheduling, not mix quality. Headless chapter 4 samples at 1280×720 and 960×540 averaged 20 and 37 fps respectively. They do not certify target hardware. The art and performance notes for the previous checkpoint remain historical.

@@ -575,6 +575,7 @@ export function landmarks(
 ) {
   coves(c, world.s, left, right, t, orca)
   fishingGround(c, world, left, right, t)
+  basin(c, world, orca)
   const { s, roof, floor } = world
   const x = s[0],
     y = s[1],
@@ -974,6 +975,9 @@ function coves(c: C, s: Float64Array, left: number, right: number, t: number, or
   for (const [a, b, y, h] of [
     [168, 201, 10, 22],
     [207, 224, 32, 6],
+    [258, 294, 24, 10],
+    [250, 276, 60, 8],
+    [1438, 1485, 64, 7],
     [349, 377, 49, 12],
     ...(s[154]
       ? [
@@ -1402,7 +1406,7 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
     tint.addColorStop(0.65, '#06153529')
     tint.addColorStop(1, '#e6ac7a74')
     c.fillStyle = tint
-    c.fillRect(a, 19, b - a, 80)
+    c.fillRect(a, 19, b - a, 140)
     c.fillStyle = '#071427'
     c.fillRect(a, -50, b - a, 69)
     for (let i = Math.floor(a); i < b; i++) {
@@ -1497,7 +1501,7 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
       for (let i = 0; i < 4; i++) whale(x - 6 - i * 7, 48 + 5 * sin(i + t), 0.81)
     for (let i = 0; i < 60; i++) {
       const a = 1432 + noise(i) * 69,
-        b = 29 + noise(i + 67) * 44
+        b = 29 + noise(i + 67) * 32
       path(c, `M${a + sin(t + i)} ${b}l-1 -.37l-1 .72Z`, '#ffe591')
     }
   }
@@ -1670,4 +1674,116 @@ function aquarium(
   function glass(a: number) {
     for (let j = 0; j < 7; j++) line(c, `M${a + j * 0.7} 19v80`, '#b4ffff55', 0.2)
   }
+}
+
+function basin(c: C, world: World, orca: OrcaDraw) {
+  const s = world.s,
+    t = s[8],
+    ghost = s[108] === 17
+  if (s[181] < 0.52) {
+    wave(c, s[182], s[183], 0.5 + s[181] * 19, '#dcffffab', 0.16)
+    for (let i = 0; i < 32; i++)
+      dot(c, s[182] + cos(i) * s[181] * 17, s[183] + sin(i) * s[181] * 16, 0.12, '#e4ffffae')
+  }
+  if (s[16] < 2.1) {
+    for (let i = 0; i < 16; i++) {
+      const r = s[208 + i],
+        u = s[16] - r / 33,
+        a = (i * PI) / 8
+      if (r >= 36 || u < 0 || u > 0.86) continue
+      c.save()
+      c.globalAlpha = 1 - u / 0.86
+      c.translate(s[14] + r * cos(a), s[15] + r * sin(a))
+      c.rotate(a)
+      line(c, 'M-.45 -1.3 Q.4 0 -.45 1.3', '#8afff1', 0.15)
+      halo(c, 0, 0, 2, '#9bfffca2')
+      c.restore()
+    }
+  }
+  if (!ghost && s[108] !== 4) return
+  const a = ghost ? 1440 : 244,
+    h = ghost ? 82 : 80
+  c.save()
+  if (ghost && s[207]) c.globalAlpha = 0.54
+  if (!ghost) {
+    halo(c, 262, 97, 22, '#0fffd63a')
+    for (let j = 0; j < 31; j++) {
+      const x = 250 + j * 0.84,
+        b = noise(j + 5) * 8
+      path(c, `M${x} 67l.4 ${b}l.55 ${-b}Z`, '#152835')
+      line(c, `M${x + 0.4} ${67 + b}q.2 1 .45 1.6`, '#5ba7a584', 0.1)
+      dot(c, x + 0.85, 68.6 + b, 0.11, '#a6ffff')
+    }
+  }
+  for (let i = 0; i < 32; i++) {
+    const x = a + noise(i) * 37,
+      y = world.floor(x) - 0.5,
+      b = 2 + noise(i + 7) * 8
+    line(c, `M${x} ${y}q-1 -3 ${sin(i + t)} ${-b}`, ghost ? '#ffddb06a' : '#78c9c258', 0.19)
+    dot(c, x + sin(i + t), y - b, 0.23, ghost ? '#ffc779' : '#a0fff3')
+  }
+  if (!ghost) {
+    const q = s[206],
+      x = 259 + min(q * 7, 23),
+      y = 87 + 5 * max(0, 1 - q) - min(36, max(0, q - 3.25) * 9)
+    halo(c, x, y, 7, '#fbc97a7a')
+    orca(c, x, y, 1, 1, q > 3.25 && q < 7.25 ? -1.45 : 0, t * 5, 0.65, 0, 0, 0.4, 1)
+    if (!s[205] && Math.hypot(x - s[0], y - s[1]) > 12) {
+      const d = Math.atan2(y - s[1], x - s[0])
+      c.save()
+      c.translate(s[0], s[1])
+      c.rotate(d)
+      for (let i = 0; i < 3; i++) {
+        c.globalAlpha = 0.4 + 0.35 * cos(t * 3 + i)
+        line(c, `M${8 + i} -1.3q.8 1.3 0 2.6`, '#ffd17e', 0.16)
+      }
+      c.restore()
+    }
+    if (!s[205]) wave(c, x, y, (t * 5) % 22, '#ffd0799d', 0.13)
+  } else if (!s[165]) {
+    wave(c, a + 18, h, 22 - s[201] * 2.7, '#fff4bd61', 0.18)
+    for (let j = 0; j < 4; j++) ammonite(c, a + 10 * j, 76 + sin(t + j), 0.86, t)
+  }
+  if (s[196] > 1.1) halo(c, s[202], s[203], 3 + (2.4 - s[196]) * 5, '#140925d9')
+  if (ghost && s[165] === 0 && s[201] > 6) {
+    halo(c, 1457, 82, 20, '#ffe2ad9c')
+    wave(c, 1457, 82, (8 - s[201]) * 13, '#fcdfaa', 0.3)
+  }
+  if (s[197] <= 0) {
+    c.save()
+    c.translate(s[192], s[193])
+    c.rotate(Math.atan2(s[195], s[194]))
+    halo(c, 0, 0, 4, '#ff8c71a0')
+    path(c, 'M-1 0Q0 -1.2 1.9 0Q0 1.2 -1 0', '#feae79')
+    path(c, 'M.5 0L1 -1L2 0L1 1Z', '#f47464')
+    dot(c, -0.52, -0.17, 0.19, '#230e32')
+    for (let j = 0; j < 6; j++)
+      line(c, `M-.7 0q-.6 ${sin(j + t * 7)} -2 ${sin(j) * 0.55}`, '#ffc996', 0.085)
+    c.restore()
+  }
+  const x = s[186],
+    y = s[187],
+    v = sin(t * (s[200] > 0 ? 16 : 6))
+  if (s[190] > 0) line(c, `M${x} ${y}l${s[198] * 19} ${s[199] * 19}`, '#ffab7599', 0.15)
+  c.translate(x, y)
+  c.rotate(Math.atan2(s[189], abs(s[188]) + 1) * (s[188] < 0 ? -1 : 1))
+  c.scale(s[188] < 0 ? -1 : 1, s[191] > 0 ? -0.84 : 1)
+  const g = c.createLinearGradient(0, -1.7, 0, 1.65)
+  g.addColorStop(0, ghost ? '#ffd286' : '#77a8b2')
+  g.addColorStop(0.46, ghost ? '#9a514c' : '#21415b')
+  g.addColorStop(0.63, '#899ca2')
+  g.addColorStop(1, '#f9f1dc')
+  path(c, `M-4 0L-7 ${v - 3}Q-6 ${v} -6 ${v + 2}L-4 .5Z`, g)
+  path(c, 'M-5 0Q-3 -.38 -1 -1.2L-.8 -3.3L.65 -1.28Q4 -1.2 5.6 0L4.2 .31L5 .6Q2 2 -2 .75L-5 .4Z', g)
+  path(c, 'M1.3 .4L-1 3.2Q.2 1.2 -.3 .32Z', '#39576c')
+  for (let i = 0; i < 5; i++) line(c, `M${2.9 - 0.28 * i} -.7l-.15 .93`, '#101f33', 0.09)
+  if (s[190] > 0 || s[200] > 0) {
+    path(c, 'M2.9 .2L5.25 .05L4.9 .68Z', '#451427')
+    for (let j = 0; j < 6; j++) path(c, `M${3.4 + j * 0.28} .13l.14 .29l.11 -.31Z`, '#ffeece')
+  }
+  dot(c, 3.8, -0.35, 0.21, '#030d22')
+  dot(c, 3.85, -0.41, 0.075, '#fffee4')
+  if (s[190] > 0 || s[200] > 0) halo(c, 4, 0, 3, '#ff743bbd')
+  if (s[191] > 0 || s[16] < 1) wave(c, 0, 0, 6, '#fdf6b579', 0.12)
+  c.restore()
 }

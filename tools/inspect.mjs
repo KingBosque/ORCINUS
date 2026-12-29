@@ -51,22 +51,7 @@ try {
   await p.goto(pathToFileURL(resolve('build/ORCINUS.html')).href)
   await p.waitForSelector('#begin:enabled', { timeout: 6000 })
   const shot = (name) =>
-    process.argv.includes('--check') ||
-    ![
-      'crossing-pod',
-      'tether',
-      'taken',
-      'leap',
-      'vents',
-      'voices',
-      'mountain',
-      'paradise',
-      'exodus',
-      'witness',
-      'heart',
-      'release-song',
-      'shore',
-    ].includes(name)
+    process.argv.includes('--check') || !['den', 'fluke', 'kin', 'loop'].includes(name)
       ? undefined
       : p.screenshot({ path: 'docs/' + name + '.jpg', quality: 89 })
   await p.evaluate(() => window.run(''))
@@ -92,6 +77,7 @@ try {
   assert.equal(await p.evaluate(() => localStorage.getItem('orcinus.v2.passage.spiral')), '2')
   assert.equal(await p.evaluate(() => localStorage.getItem('orcinus.v2.passage.bluefin')), '1')
   assert.equal(await p.evaluate(() => localStorage.getItem('orcinus.v2.passage.giant')), '1')
+  assert.equal(await p.evaluate(() => localStorage.getItem('orcinus.v2.passage.freed')), '1')
   await p.reload()
   await p.waitForSelector('#begin:enabled', { timeout: 5000 })
   assert.equal(await p.locator('#begin').textContent(), 'Continue')

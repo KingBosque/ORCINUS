@@ -469,6 +469,7 @@ export function scene(
       ? 10.6
       : 13 +
         outside * 6 +
+        (s[108] === 4 ? clamp((py - 36) / 33) * 13 : 0) +
         wide * 11 +
         arena * 11 +
         voices * 9 +
@@ -1089,7 +1090,7 @@ export function scene(
       title ? -0.09 + sin(t * 0.81) * 0.024 : s[5],
       title ? t * 1.76 : s[37],
       title ? 0.27 : s[36] + clamp(0.19 - s[6]),
-      bank,
+      bank + 0.6 * sin(clamp(s[181] * 2) * PI),
       brake,
       other * 0.75 + (echo > 0.1 ? echo * 0.28 : 0),
       0,

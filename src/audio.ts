@@ -78,11 +78,68 @@ export function sound(s: Float64Array) {
       voice(f * 1.51 * m, f * 0.79 * m, 0.68, 0.079 / m, 0.29, false, pan)
     }
   }
+  // Original modal score. Each eight-step breath leaves space for the
+  // animal calls. The mirrored sea plays the coast contour backwards.
+  let music = true
+  let nextNote = 0,
+    pulse = 0
+  function score(stage: number) {
+    if (!music || a.currentTime < nextNote || muted) return
+    const danger = s[190] > 0 || s[200] > 0 || stage === 18 || stage === 19
+    const mirror = stage === 17
+    const deep = s[26] > 0.45
+    const i = pulse++ % 16
+    nextNote = a.currentTime + (danger ? 0.265 : deep ? 0.59 : 0.45)
+    if (stage === 0 || s[6] < 0.27 || stage === 15 || (s[179] > 0 && s[179] < 4)) return
+    const root = stage === 21 ? 146.83 : danger ? 82.41 : deep ? 98 : 110
+    const notes = danger
+      ? [0, 1, 7, 8, 12, 15, 19]
+      : deep
+        ? [0, 7, 10, 14, 17, 20, 26]
+        : [0, 7, 14, 16, 19, 23, 26]
+    const contour = [2, 4, -1, 3, 1, -1, 5, -1, 4, -1, 2, 6, -1, 3, -1, -1]
+    const play = (semitones: number, level: number, duration: number, attack: number) => {
+      const n = a.createOscillator(),
+        g = a.createGain(),
+        start = a.currentTime
+      n.type = 'sine'
+      n.frequency.value = root * 2 ** (semitones / 12)
+      g.gain.setValueAtTime(0, start)
+      g.gain.linearRampToValueAtTime(level, start + attack)
+      g.gain.exponentialRampToValueAtTime(0.0001, start + duration)
+      n.connect(g)
+      g.connect(master)
+      g.connect(wet)
+      n.start()
+      n.stop(start + duration + 0.02)
+    }
+    if (i % 4 === 0) {
+      const base = i === 8 ? (deep ? -2 : -5) : 0
+      play(base, 0.092, danger ? 1.2 : 4, 0.23)
+      play(base + 7, 0.043, 3, 0.4)
+    }
+    const j = contour[mirror ? 15 - i : i]
+    if (j >= 0) {
+      play(notes[j] + (danger ? 0 : 12), 0.047, danger ? 0.5 : 2.7, 0.035)
+      play(notes[j] + 24.04, 0.015, 1, 0.018)
+    }
+  }
   function tick() {
     if (!a) return
     const dt = 1 / 120
     const stage = s[108],
       cue = s[112]
+    score(stage)
+    if (s[181] === 0) voice(640, 34, 0.47, 0.47, 0, true)
+    if (cue === 38 || cue === 39) voice(950, 68, 0.56, 0.48, 0, true)
+    if (cue === 40 || cue === 41) call(338, -4)
+    if (stage === 4 && !s[205] && s[8] % 4 < dt) call(338, 259 - s[0])
+    if (s[16] < 1.2)
+      for (let i = 0; i < 16; i += 3) {
+        const d = s[208 + i]
+        if (d < 36 && s[16] >= d / 33 && s[16] < d / 33 + dt)
+          voice(1750 - d * 23, 328, 0.14, 0.04, 0, false, Math.cos((i * Math.PI) / 8) * d)
+      }
     if (cue === 33 || (cue === 25 && s[S.Giant])) voice(152, 37, 3, 0.41, 0.17)
     if (cue === 34) {
       call(652, -6)
@@ -195,6 +252,9 @@ export function sound(s: Float64Array) {
   }
   return {
     enable,
+    setMusic(on: boolean) {
+      music = on
+    },
     tick,
     pause: () => {
       if (a) void a.suspend()
