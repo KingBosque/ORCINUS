@@ -7,6 +7,14 @@ Save the HTML file and open it in a modern browser. The whole game runs offline.
 
 Alternatively run `npm start` with Node installed and open http://127.0.0.1:4173/ in a browser. This serves the checked-in HTML on this computer only.
 
+## The pursuit of beauty
+
+![The Living Coast](docs/light/coast-hybrid.jpg)
+
+Choose **The Living Coast** from the start screen. Dive into the kelp, turn back and surge diagonally through the light. Try **The Abyss** and send an echo beneath the drifting bells. These selections leave your campaign save alone. Choose Campaign for the uninterrupted journey to the Far Shore.
+
+[Matched pictures, motion, benchmarks and engine notes](docs/light/README.md) · [Previous standalone build](https://github.com/KingBosque/ORCINUS/raw/3da8e12aa0535a0c9bebe969d4f87e06d854e43b/build/ORCINUS.html)
+
 ## Adventure Pass · The long dive
 
 Choose **Campaign** to swim from the pen to the Far Shore. For a quicker look, replay **The Broken Coast**, **The Great Departure**, **The Smoking Strait**, **Graveyard of Songs** or **The Passage of Whales**. Chapter replay starts without the benefits of earlier rescues.
@@ -106,7 +114,7 @@ Touch devices get a stick and four buttons. Pause for guidance, a steadier camer
 
 ## Build from source
 
-The checked-in HTML includes the compiled Blood engine, ten WebP backgrounds and the TypeScript bundle. The following setup is only for development.
+The checked-in HTML includes the compiled Blood engine, ten WebP backgrounds, a Blood-generated light map and the TypeScript bundle. The following setup is only for development.
 
 Use Node 22 with npm, [Anomaly Blood v0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 18 and a WebAssembly linker. Keep the Blood binary with its extracted standard library. Add the extracted directory to PATH. For a system with a versioned linker, set `BLOOD_WASM_LD` to its absolute path. For example, on Ubuntu with lld-18 installed, use `export BLOOD_WASM_LD=/usr/bin/wasm-ld-18`. This build used the wasm-ld wrapper from an installed LLVM 23 Rust toolchain. No Rust code is involved.
 

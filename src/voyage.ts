@@ -1,3 +1,4 @@
+import { meshCreatures } from './creature-mesh'
 import { S, World } from './sim'
 import { OrcaDraw } from './orca-mesh'
 
@@ -404,7 +405,8 @@ function ammonite(c: C, x: number, y: number, size: number, t: number) {
 }
 
 // Fearsome, monumental armored Dunkleosteus-leviathan replacing the old maroon triangles.
-function hunter(c: C, s: Float64Array, t: number) {
+let predator: ReturnType<typeof meshCreatures> | undefined
+function hunter(c: C, s: Float64Array, t: number, spatial: boolean) {
   const x = s[S.HunterX],
     y = s[S.HunterY],
     hunt = s[S.Hunt]
@@ -431,6 +433,36 @@ function hunter(c: C, s: Float64Array, t: number) {
     wave(c, s[S.AimX], s[S.AimY], 3.4 - 1.9 * s[S.HuntTime], 'rgba(255,232,182,0.8)', 0.07)
   }
 
+  if (spatial) {
+    if (predator === undefined) predator = meshCreatures()
+    if (predator?.available()) {
+      const k = hunt === 4 ? sat(s[S.HuntTime] / 0.6) : 0
+      const yaw = hunt === 4 ? PI * k : hunt === 3 ? PI : sin(t * 0.95) * 0.14
+      const angle = hunt === 2 ? Math.atan2(s[S.ChargeY], s[S.ChargeX]) : 0
+      halo(c, x, y, 8.8, '#10081475')
+      if (hunt === 4 && k < 1) {
+        halo(c, x + 5 + k * 10, y, 12 * (1 - k), '#fff8c8dd')
+        wave(c, x + 5 + k * 10, y, 1 + k * 10, '#fff2ba', 0.09)
+      }
+      predator.update(false, t)
+      const attack = hunt === 1 || hunt === 2
+      predator.drawHunter(
+        c,
+        x,
+        y,
+        1,
+        yaw,
+        angle,
+        t * 4.2,
+        hunt === 2 ? 1 : 0.32,
+        attack ? 0.95 : 0.12 + 0.06 * sin(t * 1.8),
+        attack ? 1 : 0.5,
+        hunt === 4 ? 1 - k : 0,
+      )
+      c.restore()
+      return
+    }
+  }
   c.translate(x, y)
   if (hunt === 2) c.rotate(Math.atan2(s[S.ChargeY], s[S.ChargeX]))
   if (hunt === 4 && s[S.HuntTime] < 0.6) {
@@ -572,9 +604,10 @@ export function landmarks(
   right: number,
   t: number,
   orca: OrcaDraw,
+  spatial: boolean,
 ) {
   if (left < 208 && right > 166) screw(c, t)
-  fishingGround(c, world, left, right, t)
+  fishingGround(c, world, left, right, t, !spatial)
   basin(c, world, orca)
   const { s, roof, floor } = world
   const x = s[0],
@@ -751,7 +784,7 @@ export function landmarks(
     ammonite(c, sx, 43, 4.1, t)
     if (s[S.Hunt] === 4 && s[16] < 0.9) wave(c, sx, 43, 4 + s[16] * 5, '#fff8ce')
     c.restore()
-    if (s[S.Hunt] !== 4 || s[S.HuntTime] < 3) hunter(c, s, t)
+    if (s[S.Hunt] !== 4 || s[S.HuntTime] < 3) hunter(c, s, t, spatial)
   }
   if (stage === 7 && s[S.SpiralX] && s[S.Shaft] < 4) {
     const k = s[S.Shaft]
@@ -1222,7 +1255,14 @@ function seal(c: C) {
   line(c, 'M-.3 -.45L-.5 .45', '#ffb657', 0.16)
 }
 
-function fishingGround(c: C, world: World, left: number, right: number, t: number) {
+function fishingGround(
+  c: C,
+  world: World,
+  left: number,
+  right: number,
+  t: number,
+  sparse: boolean,
+) {
   const s = world.s
   if (s[108] === 5 && s[150]) {
     if (!s[154]) {
@@ -1248,19 +1288,44 @@ function fishingGround(c: C, world: World, left: number, right: number, t: numbe
     for (let i = 0; i < 51; i++) {
       const x = 56 + noise(i + 2) * 49
       const y = world.floor(x) + 0.4
-      const h = (x < 74 || x > 94 ? 17 : 5) * (1 + noise(i + 89))
-      const sway = sin(t * 0.83 + i) * 1.4
-      const color = i % 3 ? '#0c5048be' : '#79983da0'
-      line(c, `M${x} ${y}q-2 ${-h * 0.55} ${sway} ${-h}`, color, 0.14)
-      for (let j = 1; j < 11; j++) {
-        const a = j / 11,
-          d = (j % 2 ? 1 : -1) * (1 + noise(j + i))
-        path(
-          c,
-          `M${x - 4 * a * (1 - a) + sway * a * a} ${y - h * a}q${d * 1.6} -.6 ${d} -3q0 1.5 ${-d} 3`,
-          color,
-        )
+      if (x < left - 6 || x > right + 6 || (sparse && i % 3 === 2)) continue
+      const h = min(y - 2, (x < 74 || x > 94 ? 17 : 5) * (1 + noise(i + 89)))
+      c.save()
+      const g = c.createLinearGradient(x, y - h, x, y)
+      g.addColorStop(0, i % 3 ? '#77996399' : '#bec35d99')
+      g.addColorStop(0.41, '#185f4cae')
+      g.addColorStop(1, '#082932ce')
+      c.fillStyle = c.strokeStyle = g
+      c.lineWidth = 0.055
+      const segments = Math.ceil(h * (sparse ? 0.43 : 0.76))
+      let bx = x,
+        by = y
+      for (let j = 1; j <= segments; j++) {
+        const a = j / segments,
+          Y = y - h * a
+        const near = sat(1 - Math.hypot(x - s[0], Y - s[1]) / 6)
+        const X =
+          x +
+          a *
+            (1.42 * sin(t * 0.71 + i - a * 4) +
+              0.38 * sin(a * 11 + t + i) +
+              near * s[505] * s[2] * 0.13)
+        c.beginPath()
+        c.moveTo(bx, by)
+        c.lineTo(X, Y)
+        c.stroke()
+        const d = (j % 2 ? 1 : -1) * (0.48 + noise(j + i)),
+          l = min(Y - 0.15, 1 + noise(i + j + 14) * 2)
+        const bend = sin(t * 0.98 + j * 0.8 + i) * 0.76
+        c.beginPath()
+        c.moveTo(X, Y)
+        c.bezierCurveTo(X + d * 1.4, Y - 0.45 * l, X + d * 0.42, Y - 0.54 * l, X + d + bend, Y - l)
+        c.bezierCurveTo(X + d * 0.87, Y - 0.67 * l, X + d * 1.84, Y - 0.2 * l, X, Y)
+        c.fill()
+        bx = X
+        by = Y
       }
+      c.restore()
     }
   }
   if (!ghost && (s[108] !== 2 || left > 110)) return

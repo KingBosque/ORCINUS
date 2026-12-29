@@ -248,6 +248,7 @@ pub fn step(mut s: [f64], ix: f64, iy: f64, boost: f64, stop: f64, ping: i32, ca
     reefLife(mut s,dt)
     sounds(mut s,dt)
     strata(mut s,dt)
+    stroke(mut s,stop,dt)
 }
 
 // One pulse in flight. Its first strong reflector is fixed at emission.

@@ -9,6 +9,17 @@ export type Input = {
 type Sea = {
   memory: WebAssembly.Memory
   __wasm_call_ctors(): void
+  optics(
+    p: number,
+    n: number,
+    left: number,
+    span: number,
+    t: number,
+    energy: number,
+    age: number,
+    source: number,
+    power: number,
+  ): void
   blood_alloc(size: number, alignment: number): number
   step(
     ptr: number,
@@ -135,8 +146,14 @@ export function simulation(wasm: BufferSource) {
   api.__wasm_call_ctors()
   const slots = 512
   const p = api.blood_alloc(slots * 8, 16)
-  if (!p) throw Error('Unable to allocate the Blood simulation')
+  const field = api.blood_alloc(771 * 8, 16)
+  if (!p || !field) throw Error('Unable to allocate the Blood simulation')
   const s = new Float64Array(api.memory.buffer, p, slots)
+  const v = new Float64Array(api.memory.buffer, field, 771)
+  function optics(left: number, span: number, t: number, energy: number) {
+    api.optics(field, v.length, left, span, t, energy, s[506], s[507], s[508])
+    return v
+  }
   let accumulator = 0
   function reset() {
     api.reset(p, slots)
@@ -161,6 +178,6 @@ export function simulation(wasm: BufferSource) {
     const [a, b, y, h] = [0, 1, 2, 3].map((j) => api.ledge(i, j))
     ledges.push([a, b, y, h - y])
   }
-  return { ledges, s, reset, advance, resume, floor: api.floor_at, roof: api.roof_at }
+  return { optics, ledges, s, reset, advance, resume, floor: api.floor_at, roof: api.roof_at }
 }
 export type World = ReturnType<typeof simulation>

@@ -9,6 +9,7 @@ const js = await build({
   minify: true,
   target: 'es2022',
   define: {
+    CAUSTICS: JSON.stringify(fs.readFileSync('src/caustics.b64', 'utf8').trim()),
     WASM: JSON.stringify(encoded('build/sea.wasm')),
     REEF: art('reef'),
     SKY: art('sky'),

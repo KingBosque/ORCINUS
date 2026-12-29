@@ -78,8 +78,12 @@ function makeLofter() {
         const b = point(i + 0.12, angle)
         const c = point(i, angle - 0.015)
         const d = point(i, angle + 0.015)
-        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2]
-        const vx = d[0] - c[0], vy = d[1] - c[1], vz = d[2] - c[2]
+        const ux = b[0] - a[0],
+          uy = b[1] - a[1],
+          uz = b[2] - a[2]
+        const vx = d[0] - c[0],
+          vy = d[1] - c[1],
+          vz = d[2] - c[2]
         let nx = vy * uz - vz * uy
         let ny = vz * ux - vx * uz
         let nz = vx * uy - vy * ux
@@ -278,8 +282,8 @@ void main() {
     float ang = pose.z * 0.44;
     float cj = cos(ang), sj = sin(ang);
     vec2 d = p.xy - pivot;
-    p.xy = pivot + mat2(cj, -sj, sj, cj) * d;
-    q.xy = mat2(cj, -sj, sj, cj) * q.xy;
+    p.xy = pivot + mat2(cj, sj, -sj, cj) * d;
+    q.xy = mat2(cj, sj, -sj, cj) * q.xy;
   }
 
   // Heavy undulating tail stroke
@@ -448,8 +452,12 @@ function buildSpiralMesh() {
       const b = spiralPt(i + 0.12, angle)
       const c = spiralPt(i, angle - 0.02)
       const d = spiralPt(i, angle + 0.02)
-      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2]
-      const vx = d[0] - c[0], vy = d[1] - c[1], vz = d[2] - c[2]
+      const ux = b[0] - a[0],
+        uy = b[1] - a[1],
+        uz = b[2] - a[2]
+      const vx = d[0] - c[0],
+        vy = d[1] - c[1],
+        vz = d[2] - c[2]
       let nx = vy * uz - vz * uy
       let ny = vz * ux - vx * uz
       let nz = vx * uy - vy * ux
@@ -461,7 +469,15 @@ function buildSpiralMesh() {
       const sign = nx * radDir[0] + ny * radDir[1] + nz * radDir[2] < 0 ? -1 : 1
       const len = Math.hypot(nx, ny, nz) || 1
       // Store id = th / 20 so shader knows exact spiral chamber position (0..0.95)
-      localVerts.push(p[0], p[1], p[2], (nx * sign) / len, (ny * sign) / len, (nz * sign) / len, th / (turns * Math.PI * 2))
+      localVerts.push(
+        p[0],
+        p[1],
+        p[2],
+        (nx * sign) / len,
+        (ny * sign) / len,
+        (nz * sign) / len,
+        th / (turns * Math.PI * 2),
+      )
       if (i < segs) {
         const k = offset + i * sides + j
         const next = offset + i * sides + ((j + 1) % sides)
@@ -634,7 +650,8 @@ export function meshCreatures() {
       const sh = gpu.createShader(type)!
       gpu.shaderSource(sh, src)
       gpu.compileShader(sh)
-      if (!gpu.getShaderParameter(sh, gpu.COMPILE_STATUS)) throw Error(gpu.getShaderInfoLog(sh) ?? '')
+      if (!gpu.getShaderParameter(sh, gpu.COMPILE_STATUS))
+        throw Error(gpu.getShaderInfoLog(sh) ?? '')
       return sh
     }
     const p = gpu.createProgram()!
@@ -698,7 +715,19 @@ export function meshCreatures() {
   let low = false
   let clock = 0
 
-  const drawHunter: HunterDraw = (c, x, y, scale, yaw, pitch, phase, effort, jawOpen, ember, flash) => {
+  const drawHunter: HunterDraw = (
+    c,
+    x,
+    y,
+    scale,
+    yaw,
+    pitch,
+    phase,
+    effort,
+    jawOpen,
+    ember,
+    flash,
+  ) => {
     if (lost || gl.isContextLost()) return
     const size = scale * 23.6
     const pxSize = Math.abs(c.getTransform().a) * size
@@ -732,6 +761,7 @@ export function meshCreatures() {
   }
 
   return {
+    available: () => !lost && !gpu.isContextLost(),
     drawHunter,
     drawSpiral,
     update(detail: boolean, t: number) {

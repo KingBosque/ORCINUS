@@ -1,0 +1,76 @@
+namespace sea
+
+// A one-way rig. Physical controls and the collision hull never read this state.
+// 500 peduncle, 501 fluke, 502 feather, 503 steering, 504 brake,
+// 505 wake, 506..508 surface impulse, 509 floor disturbance, 510 acoustic
+// enclosure, 511 prior pitch. Damping runs at simulation rate during glide too.
+fn stroke(mut s:[f64], brake:f64, dt:f64) {
+    let speed=length(s[2],s[3])
+    let wet=1.0-s[7]
+    let effort=s[36]*wet
+    let turn=std.f64.clamp((s[5]-s[511])/dt,-3.0,3.0)
+    s[511]=s[5]
+    s[503]+=dt*7.0*(turn*0.28-s[503])
+    s[504]+=dt*11.0*(brake*wet-s[504])
+    let thrust=(0.055+0.71*effort)*(1.0-0.7*s[504])
+    let target=thrust*std.f64.sin(s[37]-1.15)-0.17*s[503]+0.14*s[504]
+    s[500]+=dt*19.0*(target-s[500])
+    s[501]+=dt*10.0*(s[500]-s[501])
+    s[502]+=dt*14.0*(1.68*(s[500]-s[501])-s[502])
+    s[505]+=dt*3.8*(sat(speed/17.0)*(0.26+0.74*effort)-s[505])
+    if s[181]==0.0 { s[505]=1.0 }
+    s[506]+=dt
+    if s[27]>0.0 || s[28]>0.0 {
+        s[506]=0.0
+        s[507]=s[0]
+        s[508]=sat((s[27]*0.52+s[28])/14.0)
+    }
+    let floorDist=bed(s[0])-s[1]
+    s[509]+=dt*3.0*(ease((5.0-floorDist)/4.0)*s[505]-s[509])
+    let enclosed=ease((s[1]-9.0)/36.0)
+    if s[0]<33.0 { enclosed=0.38 }
+    s[510]+=dt*2.0*(enclosed-s[510])
+}
+
+// A narrow strip in world metres. Height, slope and wave focusing are
+// evaluated from the same field. The reentry packet spreads both ways.
+fn swell(x:f64,t:f64,energy:f64,age:f64,source:f64,power:f64) -> f64 {
+    let h = energy*(0.103*std.f64.sin(x*0.83-t*1.71)+0.049*std.f64.sin(x*1.91+t*2.13)+0.019*std.f64.sin(x*4.1-t*3.8))
+    if age<3.6 && power>0.0 {
+        let d=std.f64.abs(x-source)-age*5.4
+        h+=0.48*power*ease(1.0-age/3.6)*std.f64.cos(d*2.3)/(1.0+d*d*0.35)
+    }
+    h
+}
+
+// Single Wasm call per composed frame, independent scratch storage.
+@export("optics")
+pub fn optics(mut v:[f64],left:f64,span:f64,t:f64,energy:f64,age:f64,source:f64,power:f64) {
+    let i:u64=0
+    let dx=span/192.0
+    let x=left
+    let a=swell(x-dx,t,energy,age,source,power)
+    let b=swell(x,t,energy,age,source,power)
+    while i<579 {
+        let c=swell(x+dx,t,energy,age,source,power)
+        v[i]=b
+        v[i+1]=(c-a)/(2.0*dx)
+        v[i+2]=sat(0.25+0.52*(2.0*b-a-c)/(dx*dx))
+        a=b
+        b=c
+        i+=3
+        x+=dx
+    }
+    // Traveling rib expansion on a slow, suspended colony.
+    // Presentation overlays the sonar return independently.
+    let j:f64=0.0
+    while i<771 {
+        let u=j/63.0
+        let phase=t*0.64-u*5.6
+        v[i]=std.f64.sin(phase)*(0.8+u*u*5.0)
+        v[i+1]=std.f64.sqrt(sat(4.0*u*(1.0-u)))*(1.0-0.85*u)*(1.0+0.07*std.f64.sin(phase*2.0))
+        v[i+2]=0.5+0.5*std.f64.cos(phase*2.0)
+        i+=3
+        j+=1.0
+    }
+}

@@ -1,3 +1,4 @@
+import { makeCausticTile, seaLight, crest } from './optics'
 import { landmarks } from './voyage'
 import { S, World } from './sim'
 import { orca as painted } from './orca'
@@ -22,48 +23,6 @@ type Drop = {
   spray: boolean
 }
 
-// Pre-bake a smooth, seamlessly tiling Voronoi-like caustic web texture once at startup (~4ms).
-function makeCausticTile(): HTMLCanvasElement {
-  const size = 160
-  const tile = document.createElement('canvas')
-  tile.width = tile.height = size
-  const g = tile.getContext('2d')!
-  const img = g.createImageData(size, size)
-  const d = img.data
-  const pts: [number, number][] = []
-  for (let i = 0; i < 18; i++) {
-    pts.push([noise(i * 3.17 + 1.1) * size, noise(i * 7.31 + 4.9) * size])
-  }
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      let d1 = 1e9
-      let d2 = 1e9
-      for (let i = 0; i < pts.length; i++) {
-        let dx = abs(x - pts[i][0])
-        let dy = abs(y - pts[i][1])
-        if (dx > size * 0.5) dx = size - dx
-        if (dy > size * 0.5) dy = size - dy
-        const dist = Math.hypot(dx, dy)
-        if (dist < d1) {
-          d2 = d1
-          d1 = dist
-        } else if (dist < d2) {
-          d2 = dist
-        }
-      }
-      const ridge = clamp(1 - (d2 - d1) / 14)
-      const val = Math.pow(ridge, 3.0)
-      const k = (y * size + x) * 4
-      d[k] = 205
-      d[k + 1] = 250
-      d[k + 2] = 240
-      d[k + 3] = Math.round(val * 115)
-    }
-  }
-  g.putImageData(img, 0, 0)
-  return tile
-}
-
 export function scene(
   canvas: HTMLCanvasElement,
   world: World,
@@ -75,9 +34,9 @@ export function scene(
   const c = canvas.getContext('2d', { alpha: false })!
   const { s, floor } = world
   const art = mode === 'hybrid' || mode === 'paint'
-  const animal = mode === 'hybrid' || mode === 'mesh' ? meshOrca() : null
+  const causticTile = makeCausticTile()
+  const animal = mode === 'hybrid' || mode === 'mesh' ? meshOrca(causticTile, s) : null
   const orca: OrcaDraw = animal?.draw ?? painted
-  const causticTile = art ? makeCausticTile() : null
 
   let cx = 13,
     cy = 4.8,
@@ -295,7 +254,7 @@ export function scene(
 
     // Animated dancing caustic light web across shallow floors (Pool & Living Coast)
     const cAlpha = low ? 0 : max(pool * 0.55, coast * 0.48)
-    if (causticTile && cAlpha > 0.04) {
+    if (art && cAlpha > 0.04) {
       c.save()
       c.globalCompositeOperation = 'screen'
       c.globalAlpha = cAlpha
@@ -686,60 +645,24 @@ export function scene(
       c.fillRect(0, 0, w, H)
     }
 
-    // Silky feathered volumetric light shafts (NO razor-sharp cellophane polygon edges!)
-    if (!low) {
-      c.save()
-      c.globalCompositeOperation = 'screen'
-      const rayStrength =
-        poolArt > 0.2
-          ? 0.62 * poolArt
-          : coastArt > 0.2
-            ? 0.88 * coastArt
-            : otherArt > 0.2
-              ? 0.48 * otherArt
-              : abyssArt > 0.2
-                ? 0.2 * abyssArt
-                : min(1, 1 - deep + dawn * 0.55)
-      c.globalAlpha = rayStrength
-      const rayCount = art ? 9 : 12
-      const rgb =
-        otherArt > 0.4
-          ? '255,224,180'
-          : coastArt > 0.3
-            ? '226,252,226'
-            : poolArt > 0.3
-              ? '184,240,234'
-              : '154,234,244'
-      const angle = otherArt > 0.4 ? -0.14 : coastArt > 0.3 ? 0.36 : 0.26
-      const sy = max(0, surf)
-      const len = H * 1.15
-      for (let i = 0; i < rayCount; i++) {
-        const ax =
-          w *
-          (noise(i + 33) * 1.32 -
-            0.14 +
-            0.028 * sin(0.22 * t + i) -
-            (cx < 850 ? cx : cx - 1200) * 0.001)
-        const bw = w * (0.048 + noise(i + 5) * 0.095)
-        const peak = 0.065 + noise(i + 12) * 0.055
-        c.save()
-        c.translate(ax, sy - 8)
-        c.rotate(angle)
-        // Lateral feathered Gaussian-like gradient across beam width
-        const xg = c.createLinearGradient(-bw * 0.5, 0, bw * 0.5, 0)
-        xg.addColorStop(0, `rgba(${rgb},0)`)
-        xg.addColorStop(0.28, `rgba(${rgb},${peak * 0.55})`)
-        xg.addColorStop(0.5, `rgba(${rgb},${peak})`)
-        xg.addColorStop(0.72, `rgba(${rgb},${peak * 0.55})`)
-        xg.addColorStop(1, `rgba(${rgb},0)`)
-        c.fillStyle = xg
-        c.fillRect(-bw * 0.5, 0, bw, len)
-        c.restore()
-      }
-      // Fast single-pass soft volumetric light shafts (no extra full-screen multiply composite pass!)
-      c.restore()
-    }
-
+    const field = world.optics(left, span, t, 1.3 + storm * 1.7 - poolArt * 0.86)
+    c.setTransform(unit, 0, 0, unit, -left * unit, surf)
+    seaLight(
+      c,
+      field,
+      left,
+      span,
+      top,
+      bottom,
+      t,
+      poolArt,
+      coastArt,
+      abyssArt,
+      otherArt,
+      low,
+      s,
+      causticTile,
+    )
     // Distant ambient parallax silhouettes (fish & drifting marine snow)
     c.setTransform(unit, 0, 0, unit, -left * unit, surf)
     if (left < 34) {
@@ -945,7 +868,7 @@ export function scene(
 
     // Campaign landmarks, sculpted rock arches, ammonites, hunter, whale fall, ice shelves
     // Avoid a WebGL tile readback for each background whale in large pods.
-    if (!title) landmarks(c, world, left, right, t, low ? painted : orca)
+    if (!title) landmarks(c, world, left, right, t, low ? painted : orca, !low && !!animal)
 
     // Interactive fish shoals (salmon / herring)
     for (let i = 48; i < 108; i += 6) {
@@ -1089,6 +1012,16 @@ export function scene(
     }
     drops = drops.filter((d) => d.life > 0).slice(low ? -180 : -460)
 
+    if (s[509] > 0.02 && !s[7]) {
+      c.save()
+      for (let j = 0; j < (low ? 18 : 46); j++) {
+        const a = (noise(j + 53) + t * 0.63) % 1
+        const x = px - s[2] * a * 0.45 + noise(j) * 4 - 2
+        c.globalAlpha = s[509] * (1 - a) * 0.64
+        ellipse(x, floor(x) - a * (1 + noise(j + 10) * 3), 0.03 + a * 0.084, 0.035, '#e5daad')
+      }
+      c.restore()
+    }
     // Principal hero orca (variant = 0)
     const bob = sin(t * 1.4) * 0.067
     orca(
@@ -1167,45 +1100,7 @@ export function scene(
       }
     }
 
-    // Luminous layered air-water surface meniscus (Snell's window + crest foam)
-    if (top < 0.7) {
-      if (art) {
-        const meniscus = c.createLinearGradient(0, -0.45, 0, 1.15)
-        if (poolArt > 0.4) {
-          meniscus.addColorStop(0, 'rgba(182,226,226,0)')
-          meniscus.addColorStop(0.26, 'rgba(202,240,236,0.52)')
-          meniscus.addColorStop(0.45, 'rgba(38,88,96,0.62)')
-          meniscus.addColorStop(1, 'rgba(14,44,62,0)')
-        } else {
-          meniscus.addColorStop(0, 'rgba(255,244,218,0)')
-          meniscus.addColorStop(0.24, 'rgba(220,255,240,0.62)')
-          meniscus.addColorStop(0.42, 'rgba(36,104,112,0.54)')
-          meniscus.addColorStop(1, 'rgba(12,48,68,0)')
-        }
-        c.fillStyle = meniscus
-        c.fillRect(left, -0.45, span, 1.6)
-      }
-      // Animated translucent crest highlight ribbons
-      for (let k = 0; k < (art ? 2 : 3); k++) {
-        const points: number[] = []
-        for (let a = left; a < right + 0.25; a += 0.18) {
-          points.push(
-            a,
-            (art ? 0.038 : 0.063) * sin(a * 2.6 + t * 1.9 + k * 1.2) +
-              (art ? 0.056 : 0.09) * sin(a * 0.95 - t * 1.1) +
-              k * 0.08,
-          )
-        }
-        line(
-          points,
-          (art
-            ? ['rgba(232,255,246,0.72)', 'rgba(128,214,208,0.44)']
-            : ['#ddfffbbb', '#85d5d499', '#cefff777'])[k],
-          art ? 0.042 : 0.047,
-        )
-      }
-    }
-
+    if (top < 1) crest(c, field, left, span, poolArt)
     // Soft foreground framing kelp silhouettes (depth parallax + gentle fade near protagonist)
     for (let i = Math.floor(left); i < right; i++) {
       if ((!art || i > 34) && i < 135 && noise(i + 2) > 0.72 && floor(i) - 5 < bottom) {

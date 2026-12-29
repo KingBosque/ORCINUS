@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 const src = fs.readFileSync('engine/sea.blood', 'utf8')
 const tmp = fs.mkdtempSync('tools/trial-')
 try {
+  fs.copyFileSync('engine/light.blood', tmp + '/light.blood')
   fs.copyFileSync('engine/strata.blood', tmp + '/strata.blood')
   fs.copyFileSync('engine/sounds.blood', tmp + '/sounds.blood')
   fs.copyFileSync('engine/reef.blood', tmp + '/reef.blood')

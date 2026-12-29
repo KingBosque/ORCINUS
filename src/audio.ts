@@ -1,7 +1,12 @@
 import { S } from './sim'
 // Procedural effects. Short filtered impulses share a decaying underwater return.
 export function sound(s: Float64Array) {
-  let a: AudioContext, master: GainNode, rumble: GainNode, noise: AudioBuffer, wet: DelayNode
+  let a: AudioContext,
+    master: GainNode,
+    rumble: GainNode,
+    noise: AudioBuffer,
+    wet: DelayNode,
+    feedback: GainNode
   let muted = false,
     lastHit = 0,
     beat = 0
@@ -12,7 +17,7 @@ export function sound(s: Float64Array) {
       master.connect(a.destination)
       wet = a.createDelay()
       wet.delayTime.value = 0.157
-      const feedback = a.createGain()
+      feedback = a.createGain()
       feedback.gain.value = 0.22
       wet.connect(feedback)
       feedback.connect(wet)
@@ -195,16 +200,22 @@ export function sound(s: Float64Array) {
       voice(760, 311, 1.4, 0.23, 0.34, false, -6)
       voice(254, 570, 1.86, 0.19, 0.62, false, 6)
     }
-    if (s[S.Time] % 0.1 < dt)
+    if (s[S.Time] % 0.1 < dt) {
+      feedback.gain.setTargetAtTime(0.15 + 0.24 * s[510], a.currentTime, 0.35)
       rumble.gain.setTargetAtTime(
         s[S.CaptureTime] > 0 && s[S.CaptureTime] < 3
           ? 0.008
           : s[7]
             ? 0.06
-            : 0.28 + 0.026 * Math.hypot(s[2], s[3]) + Math.abs(s[35]) * 0.014,
+            : 0.28 +
+              0.013 * Math.hypot(s[2], s[3]) +
+              0.21 * s[505] +
+              0.13 * s[509] +
+              Math.abs(s[35]) * 0.014,
         a.currentTime,
         0.13,
       )
+    }
     if (s[S.Haunt] === 0) {
       voice(164, 61, 2.6, 0.18)
       voice(322, 116, 2.3, 0.065, 0.31)

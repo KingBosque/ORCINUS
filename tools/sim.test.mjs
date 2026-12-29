@@ -643,3 +643,38 @@ test('quiet water conceals the orca from the ribbon, a ping betrays it', () => {
   })
   assert.ok(hit)
 })
+
+test('the light field shares world coordinates across camera moves without advancing gameplay', () => {
+  const a = game()
+  a.go(78, 1, 0.3, 1)
+  assert.ok(a.s[505] > 0.2 && Math.abs(a.s[500] - a.s[501]) > 0.01)
+  const before = a.s.slice()
+  const one = a.optics(-12, 24, 2, 1).slice()
+  const two = a.optics(0, 24, 2, 1)
+  assert.ok(one.every(Number.isFinite))
+  assert.equal(one.length, 771)
+  for (let j = 0; j <= 96; j++) assert.equal(one[288 + j * 3], two[j * 3])
+  assert.deepEqual(a.s, before)
+  a.go(45, 0, 0, 0, 1)
+  assert.ok(a.s[504] > 0.96 && a.s[505] < before[505])
+})
+test('breach and reentry disturb a still surface locally, then settle', () => {
+  const g = game()
+  g.go(110, 0, -1, 1)
+  assert.ok(g.s[508] > 0.1)
+  let entry = false
+  g.go(310, 0, 0, 0, 0, () => {
+    if (!g.s[28]) return
+    const f = g.optics(g.s[0] - 12, 24, 0, 0)
+    assert.ok(f[288] > 0.23 && Math.abs(f[0]) < 0.02)
+    entry = true
+  })
+  assert.ok(entry)
+  g.go(450)
+  assert.ok(
+    g
+      .optics(0, 24, 0, 0)
+      .slice(0, 579)
+      .every((n, i) => i % 3 === 2 || n === 0),
+  )
+})

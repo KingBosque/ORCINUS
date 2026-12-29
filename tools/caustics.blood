@@ -1,0 +1,10 @@
+// Offline material authoring. Compile in the v0.0.25 pkg/noise namespace.
+namespace noise
+@export("sample")
+pub fn sample(x:f32,y:f32)->f32 {
+    let u = x + 0.57*periodic_perlin2(x,y,8,8,42u32) + 0.11*periodic_perlin2(3.0*x,3.0*y,24,24,11u32)
+    let v = y + 0.64*periodic_perlin2(x,y,8,8,97u32)
+    let h=periodic_worley2(u,v,8,8,0.97,73u32)
+    let e = 1.0/(1.0+h.edge*h.edge*780.0)
+    e*(0.74+0.24*periodic_value2(x,y,8,8,5u32))
+}

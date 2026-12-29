@@ -6,8 +6,9 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 
-const checkpoint = 'c939227'
-const out = resolve(process.env.ORCINUS_ART_OUT || 'docs/art')
+const pursuit = process.argv.includes('--pursuit')
+const checkpoint = pursuit ? '3da8e12' : 'c939227'
+const out = resolve(process.env.ORCINUS_ART_OUT || (pursuit ? 'docs/light' : 'docs/art'))
 const scratch = mkdtempSync(join(tmpdir(), 'orcinus-art-'))
 const previous = join(scratch, 'ORCINUS.html')
 const motion = process.argv.includes('--motion')
@@ -19,7 +20,7 @@ const scenes = [
   ['abyss', 5, 'ArrowDown', 45],
   ['other', 6, 'ArrowRight+ArrowDown', 48],
 ]
-const modes = ['before', 'paint', 'mesh', 'hybrid']
+const modes = pursuit ? ['before', 'hybrid'] : ['before', 'paint', 'mesh', 'hybrid']
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch()
 const results = []
@@ -37,36 +38,49 @@ async function run(mode, [scene, stage, keys, at]) {
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (e) => {
-      if (e.type() === 'error' || e.text().includes('Orca mesh unavailable')) errors.push(e.text())
+      if (
+        e.type() === 'error' ||
+        e.text().includes('Orca mesh unavailable') ||
+        e.text().includes('Creature meshes unavailable')
+      )
+        errors.push(e.text())
     })
-    await page.addInitScript(({ baseline, stage, realTime }) => {
-      let seed = 1297
-      Math.random = () => {
-        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-        return seed / 4294967296
-      }
-      if (baseline && stage) localStorage.setItem('orcinus.v2.passage', String(stage))
-      if (!realTime) {
-        let frame, time
-        window.requestAnimationFrame = (callback) => {
-          frame = callback
-          return 1
+    await page.addInitScript(
+      ({ baseline, stage, realTime }) => {
+        let seed = 1297
+        Math.random = () => {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+          return seed / 4294967296
         }
-        window.tick = (ticks) => {
-          time ??= window.performance.now()
-          for (let i = 0; i < ticks; i++) frame((time += 1000 / 60))
+        if (baseline && stage) localStorage.setItem('orcinus.v2.passage', String(stage))
+        if (!realTime) {
+          let frame, time
+          window.requestAnimationFrame = (callback) => {
+            frame = callback
+            return 1
+          }
+          window.tick = (ticks) => {
+            time ??= window.performance.now()
+            for (let i = 0; i < ticks; i++) frame((time += 1000 / 60))
+          }
         }
-      }
-    }, { baseline, stage, realTime: motion || performance })
+      },
+      { baseline, stage, realTime: motion || performance },
+    )
     const url = pathToFileURL(baseline ? previous : resolve('build/ORCINUS.html'))
-    if (!baseline) url.hash = `scene=${scene}&look=${mode}`
+    if (pursuit) url.hash = 'scene=' + scene
+    else if (!baseline) url.hash = `scene=${scene}&look=${mode}`
     await page.goto(url.href)
     await page.locator('#begin').click()
     const codes = keys.split('+')
-    const set = (codes, down) => page.evaluate(({ codes, down }) => {
-      for (const code of codes)
-        window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }))
-    }, { codes, down })
+    const set = (codes, down) =>
+      page.evaluate(
+        ({ codes, down }) => {
+          for (const code of codes)
+            window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }))
+        },
+        { codes, down },
+      )
     if (performance) {
       for (const low of [false, true]) {
         if (low) {
@@ -88,7 +102,9 @@ async function run(mode, [scene, stage, keys, at]) {
           frames.sort((a, b) => a - b)
           return {
             pixels: [canvas.width, canvas.height],
-            fps: Math.round(frames.length * 1000 / (last - start)),
+            fps: Math.round((frames.length * 1000) / (last - start)),
+            medianMs: +frames[Math.floor(frames.length / 2)].toFixed(1),
+            p99Ms: +frames[Math.floor(frames.length * 0.99)].toFixed(1),
             p95Ms: +frames[Math.floor(frames.length * 0.95)].toFixed(1),
           }
         })
@@ -132,18 +148,31 @@ async function run(mode, [scene, stage, keys, at]) {
 }
 
 try {
-  writeFileSync(previous, execFileSync('git', ['show', `${checkpoint}:build/ORCINUS.html`], { maxBuffer: 8 * 1024 * 1024 }))
+  writeFileSync(
+    previous,
+    execFileSync('git', ['show', `${checkpoint}:build/ORCINUS.html`], {
+      maxBuffer: 8 * 1024 * 1024,
+    }),
+  )
   for (const scene of scenes) {
-    if (motion && !['pool', 'coast'].includes(scene[0])) continue
+    if (motion && !pursuit && !['pool', 'coast'].includes(scene[0])) continue
     for (const mode of modes) {
-      if (!['before', 'hybrid'].includes(mode) && (performance || motion || (!full && scene[0] !== 'pool'))) continue
-      await run(mode, scene)
+      if (
+        !['before', 'hybrid'].includes(mode) &&
+        (performance || motion || (!full && scene[0] !== 'pool'))
+      )
+        continue
+      if (!process.env.ONLY || process.env.ONLY === mode) await run(mode, scene)
     }
   }
   if (performance) {
     const cdp = await browser.newBrowserCDPSession()
     const { gpu } = await cdp.send('SystemInfo.getInfo')
-    const report = { browser: browser.version(), renderer: gpu.auxAttributes?.glRenderer, samples: results }
+    const report = {
+      browser: browser.version(),
+      renderer: gpu.auxAttributes?.glRenderer,
+      samples: results,
+    }
     writeFileSync(join(out, 'performance.json'), JSON.stringify(report, null, 2) + '\n')
     console.table(results)
   }

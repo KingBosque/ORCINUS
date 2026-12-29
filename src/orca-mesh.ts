@@ -40,10 +40,10 @@ const trunk: Ring[] = [
   [0.42, -0.008, 0, 0.79, 0.715],
   [1.08, -0.012, 0, 0.735, 0.655],
   [1.62, -0.032, 0, 0.62, 0.56],
-  [2.02, -0.055, 0, 0.49, 0.445],
-  [2.29, -0.058, 0, 0.365, 0.34],
-  [2.48, -0.038, 0, 0.23, 0.23],
-  [2.59, -0.012, 0, 0.115, 0.13],
+  [2.02, -0.055, 0, 0.53, 0.48],
+  [2.29, -0.058, 0, 0.425, 0.39],
+  [2.48, -0.038, 0, 0.3, 0.29],
+  [2.59, -0.012, 0, 0.18, 0.17],
   [2.64, 0.004, 0, 0.035, 0.048],
   [2.655, 0.008, 0, 0.002, 0.002],
 ]
@@ -126,12 +126,17 @@ function buildOrcaMesh() {
         const b = point(i + 0.12, angle)
         const c = point(i, angle - 0.015)
         const d = point(i, angle + 0.015)
-        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2]
-        const vx = d[0] - c[0], vy = d[1] - c[1], vz = d[2] - c[2]
+        const ux = b[0] - a[0],
+          uy = b[1] - a[1],
+          uz = b[2] - a[2]
+        const vx = d[0] - c[0],
+          vy = d[1] - c[1],
+          vz = d[2] - c[2]
         let nx = vy * uz - vz * uy
         let ny = vz * ux - vx * uz
         let nz = vx * uy - vy * ux
-        const axis = Math.cos(angle) * (axes[0] === 0 ? nx : axes[0] === 1 ? ny : nz) +
+        const axis =
+          Math.cos(angle) * (axes[0] === 0 ? nx : axes[0] === 1 ? ny : nz) +
           Math.sin(angle) * (axes[1] === 0 ? nx : axes[1] === 1 ? ny : nz)
         const len = Math.hypot(nx, ny, nz) || 1
         const flip = axis < 0 ? -1 : 1
@@ -190,6 +195,7 @@ const vertex = `
 attribute vec3 point, normal;
 attribute float part;
 uniform vec4 pose;     // x: phase, y: effort, z: brake, w: light
+uniform vec4 rig; // peduncle, fluke, feather, influence
 uniform vec4 turn;     // x: face, y: pitch, z: bank, w: variant
 varying vec3 skin, n, worldPos;
 varying float fin;
@@ -230,7 +236,8 @@ void main() {
   float waveShape = tail * tail * (0.68 + 0.32 * tail);
   float phase = pose.x - tail * 2.05;
   float amp = 0.085 + 0.50 * clamp(pose.y, 0.0, 1.35);
-  float waveY = sin(phase) * amp;
+  float hinge = smoothstep(0.55, 1.0, tail);
+  float waveY = mix(sin(phase)*amp, mix(rig.x,rig.y,hinge),rig.w);
   p.y += waveShape * (waveY + 0.22 * turn.z);
   p.z += tail * tail * turn.z * 0.58;
 
@@ -244,7 +251,7 @@ void main() {
   // Fluke hydrofoil feathering (pitch lag follows wave velocity)
   if (part > 2.5) {
     float flukeReach = max(0.0, -p.x - 2.75);
-    float feather = cos(phase) * amp * 0.68;
+    float feather = mix(cos(phase)*amp*0.68,rig.z,rig.w);
     p.y += flukeReach * feather;
     q.y -= q.x * feather * 0.65;
   }
@@ -311,14 +318,8 @@ float vnoise(vec2 p) {
   );
 }
 
-// Fast smooth dual-wave organic caustics (no harsh tiled diamond/scale pattern, ~5x faster on iGPU/software).
-float causticWeb(vec2 uv, float t) {
-  float a = sin(uv.x * 2.9 + t * 0.65 + sin(uv.y * 2.3 - t * 0.48) * 1.15);
-  float b = cos(uv.y * 3.1 - t * 0.58 + cos(uv.x * 2.5 + t * 0.42) * 1.1);
-  float ridge = 1.0 - abs(a - b) * 0.58;
-  return pow(clamp(ridge, 0.0, 1.0), 4.8);
-}
-
+uniform sampler2D lace;
+uniform vec2 origin;
 float ellipseSoft(vec2 p, vec2 center, vec2 radius, float inner, float outer) {
   return 1.0 - smoothstep(inner, outer, length((p - center) / radius));
 }
@@ -425,7 +426,9 @@ void main() {
 
   // Subtle world-space caustic projection strictly onto upper-facing wet surfaces
   float topFacing = smoothstep(-0.15, 0.85, -N.y);
-  float cVal = causticWeb(worldPos.xz * 0.65 + vec2(0.0, worldPos.y * 0.25), t);
+  vec2 uv = (origin + worldPos.xy + vec2(0.4*worldPos.z,worldPos.z)) / 6.0;
+  float cVal = texture2D(lace,uv + vec2(t*0.049,-t*0.033)).a
+             + 0.55*texture2D(lace,uv.yx*1.37 - t*0.024).a;
   float caustic = cVal * topFacing * water.w;
 
   // Domain-matched color palette for key light, rim, bounce & shadow tint
@@ -505,6 +508,8 @@ void main() {
   float hazeAmt = clamp(depth * 0.14 + abyss * 0.10, 0.0, 0.24);
   col = mix(col, mist + col * 0.55, hazeAmt);
 
+  col += vec3(0.24,0.76,0.95)*abyss*(0.37*fresnel+0.24*whiteMask);
+  col += vec3(1.0,0.56,0.25)*other*rimBottom*0.68;
   // Subtle filmic shoulder rolloff to avoid harsh specular clipping
   col = col / (col + vec3(0.88)) * 1.48;
 
@@ -513,7 +518,7 @@ void main() {
 }
 `
 
-export function meshOrca() {
+export function meshOrca(map: HTMLCanvasElement, s: Float64Array) {
   const tile = document.createElement('canvas')
   const gl = tile.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true })
   if (!gl) return null
@@ -560,6 +565,12 @@ export function meshOrca() {
     gl.vertexAttribPointer(at, size, gl.FLOAT, false, 28, offset)
   }
 
+  const uRig = gl.getUniformLocation(program, 'rig')
+  const uOrigin = gl.getUniformLocation(program, 'origin')
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, map)
+  gl.generateMipmap(gl.TEXTURE_2D)
+  tile.width = tile.height = 320
   const uPose = gl.getUniformLocation(program, 'pose')
   const uTurn = gl.getUniformLocation(program, 'turn')
   const uWater = gl.getUniformLocation(program, 'water')
@@ -571,12 +582,37 @@ export function meshOrca() {
   let state: LightState = { low: false, pool: 0, coast: 0, abyss: 0, other: 0 }
   let time = 0
 
-  const draw: OrcaDraw = (c, x, y, scale, face, pitch, phase, effort, bank, brake, light, variant = 0) => {
+  const draw: OrcaDraw = (
+    c,
+    x,
+    y,
+    scale,
+    face,
+    pitch,
+    phase,
+    effort,
+    bank,
+    brake,
+    light,
+    variant = 0,
+  ) => {
     if (lost || gl.isContextLost()) {
       return painted(c, x, y, scale, face, pitch, phase, effort, bank, brake, light)
     }
     const size = scale * 8.3
-    const pxSize = Math.abs(c.getTransform().a) * size
+    const m = c.getTransform()
+    const pxSize = Math.abs(m.a) * size
+    const X = m.a * x + m.e,
+      Y = m.d * y + m.f
+    if (
+      !m.b &&
+      !m.c &&
+      (X < -pxSize / 2 ||
+        X > c.canvas.width + pxSize / 2 ||
+        Y < -pxSize / 2 ||
+        Y > c.canvas.height + pxSize / 2)
+    )
+      return
     const resolution = state.low
       ? pxSize > 160
         ? 192
@@ -586,21 +622,37 @@ export function meshOrca() {
         : pxSize > 160
           ? 256
           : 192
-    if (tile.width !== resolution || tile.height !== resolution) {
-      tile.width = tile.height = resolution
+    const active = variant === 0 && scale === 1
+    gl.uniform4f(uRig, s[500], s[501], s[502], active ? 0.82 : 0)
+    gl.uniform2f(uOrigin, x, y)
+    if (active) {
+      brake = s[504]
+      bank -= s[503] * 0.25
     }
     gl.viewport(0, 0, resolution, resolution)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     const depth = Math.max(0, Math.min(1, y / 62))
     const causticStrength = state.low
       ? 0
-      : Math.max(0, 1 - y / 22) * (1 - state.abyss * 0.9) * (0.65 + state.pool * 0.35 + state.coast * 0.35)
+      : Math.max(0, 1 - y / 22) *
+        (1 - state.abyss * 0.9) *
+        (0.65 + state.pool * 0.35 + state.coast * 0.35)
     gl.uniform4f(uPose, phase, effort, brake, light)
     gl.uniform4f(uTurn, face, pitch * face, bank, variant)
     gl.uniform4f(uWater, depth, state.pool, state.other, causticStrength)
     gl.uniform4f(uEnv, state.coast, state.abyss, time, variant)
     gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0)
-    c.drawImage(tile, x - size / 2, y - size / 2, size, size)
+    c.drawImage(
+      tile,
+      0,
+      320 - resolution,
+      resolution,
+      resolution,
+      x - size / 2,
+      y - size / 2,
+      size,
+      size,
+    )
   }
 
   return {
