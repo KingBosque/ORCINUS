@@ -5,7 +5,18 @@
 
 Save the HTML file and open it in a modern browser. The whole game runs offline. If you have the repository, double-click `build/ORCINUS.html`. Chromium on Ubuntu is the tested target.
 
-![The broken coast](docs/storm.jpg)
+Alternatively run `npm start` with Node installed and open http://127.0.0.1:4173/ in a browser. This serves the checked-in HTML on this computer only.
+
+## The Far Shore
+
+Choose **Campaign** for a continuous journey from the pen through the kingdom of the dead to an ending at sea. Homecoming is now the midpoint. Continue east beyond the ice. A great whale is caught near a drifting net, and the pod is about to lose someone.
+
+![Beyond Homecoming](docs/crossing-pod.jpg)
+
+The title dropdown includes every chapter for evaluation. Chapter replay keeps your campaign save separate. **Where Giants Surface** starts the new crossing. **The Eternal Aquarium** starts the final confrontation.
+
+[Route spoilers, tests and limitations](docs/SHORE.md) · [Previous build](https://github.com/KingBosque/ORCINUS/raw/b4149fa354048ba776aff48086eedda1625f3555/build/ORCINUS.html)
+
 
 ## The returning bluefin
 
@@ -57,7 +68,7 @@ Release the controls to glide. Hold surge while swimming up from depth to breach
 | Pause / resume | Esc | Menu |
 | Mute | M | Pause settings via pointer |
 
-Touch devices get a stick and four buttons. Pause for guidance, a steadier camera, lower graphics detail, sound and breath display. A low breath warning remains visible when the gauge is hidden. Keyboard users can tab through settings.
+Touch devices get a stick and four buttons. Pause for guidance, a steadier camera, lower graphics detail, sound and breath display. Try **Lower graphics detail** if crowded scenes stutter. A low breath warning remains visible when the gauge is hidden. Keyboard users can tab through settings.
 
 [Release](docs/release.jpg) · [The Returning Fish](docs/shoal.jpg) · [The Whale Fall](docs/bones.jpg) · [The Ancient Waters](docs/hunter.jpg) · [Under the Ice](docs/escort.jpg)
 
@@ -83,10 +94,11 @@ npm test
 node tools/compare.mjs
 npx playwright install chromium
 npm run inspect
+node tools/chapters.mjs
 node tools/input.mjs
 node tools/performance.mjs
 ```
 
-The comparison builds three temporary controller variants. Inspection replays a keyboard route, **refreshing the three bluefin route captures** in `docs/`. Use `npm run inspect -- --check` for a replay without changing screenshots. Input checks emulate a gamepad and touchscreen. The frame sampler runs both detail settings in headless Chromium.
+The comparison builds three temporary controller variants. Inspection replays a keyboard route, **refreshing the late campaign captures** in `docs/`. Use `npm run inspect -- --check` for a replay without changing screenshots. Input checks emulate a gamepad and touchscreen. The frame sampler runs both detail settings in headless Chromium.
 
-The simulation source is in [engine](engine). The adapter and named state slots are in [src/sim.ts](src/sim.ts). The new encounters live in [journey.blood](engine/journey.blood). Presentation is split across [animal](src/orca.ts), [scene](src/scene.ts), [landmarks and creatures](src/voyage.ts), [audio](src/audio.ts) and [input and menus](src/main.ts). The art was created for ORCINUS. The backdrop paintings were generated with OpenAI image generation. The orca mesh, other animal drawings, logo, kelp, light, particles and sound effects are authored in code.
+The simulation source is in [engine](engine). The adapter and named state slots are in [src/sim.ts](src/sim.ts). Encounters live in [journey.blood](engine/journey.blood) and [shore.blood](engine/shore.blood). Presentation is split across [animal](src/orca.ts), [scene](src/scene.ts), [landmarks and creatures](src/voyage.ts), [audio](src/audio.ts) and [input and menus](src/main.ts). The art was created for ORCINUS. The backdrop paintings were generated with OpenAI image generation. The orca mesh, other animal drawings, logo, kelp, light, particles and sound effects are authored in code.

@@ -50,12 +50,13 @@ fn recover(mut s: [f64], stage: f64) {
     if stage >= 12.0 {
         s[0] = 820.0
         s[129] = 816.0
+        if stage > 12.0 { landfall(mut s,stage) }
     }
 }
 
 @export("resume")
 pub fn resume(mut s: [f64], stage: f64) {
-    if stage < 1.0 || stage > 12.0 { init(mut s) }
+    if stage < 1.0 || stage > 21.0 { init(mut s) }
     else { recover(mut s,stage) }
 }
 
@@ -160,9 +161,10 @@ fn journey(mut s: [f64], dt: f64) {
         }
         if stage == 8.0 { s[126] += dt }
     }
-    if stage >= 8.0 { homeward(mut s,dt) }
+    if stage >= 8.0 && stage <= 12.0 { homeward(mut s,dt) }
     depths(mut s,dt)
     bluefin(mut s,dt)
+    if stage >= 12.0 { shore(mut s,dt) }
     // An off-axis response beneath the pen returns at the skeleton.
     if x < 33.0 && s[16] > 1.12 && s[16] <= 1.12+dt { s[113] = 0.0 }
 }

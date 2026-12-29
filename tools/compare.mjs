@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 const src = fs.readFileSync('engine/sea.blood', 'utf8')
 const tmp = fs.mkdtempSync('tools/trial-')
 try {
+  fs.copyFileSync('engine/shore.blood', tmp + '/shore.blood')
   fs.copyFileSync('engine/journey.blood', tmp + '/journey.blood')
   fs.copyFileSync('engine/package.blood', tmp + '/package.blood')
   for (const [name, turn, drag, limit] of [
@@ -27,10 +28,10 @@ try {
     const e = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(tmp + '/trial.wasm')))
       .exports
     e.__wasm_call_ctors()
-    const p = e.blood_alloc(1280, 16),
-      s = new Float64Array(e.memory.buffer, p, 160)
-    const go = (x, boost) => e.step(p, 160, x, 0, boost, 0, 0, 0)
-    e.reset(p, 160)
+    const p = e.blood_alloc(1536, 16),
+      s = new Float64Array(e.memory.buffer, p, 192)
+    const go = (x, boost) => e.step(p, 192, x, 0, boost, 0, 0, 0)
+    e.reset(p, 192)
     for (let j = 0; j < 60; j++) go(1, 0)
     const speed = s[2]
     let ticks = 0
@@ -38,7 +39,7 @@ try {
       go(-1, 0)
       ticks++
     }
-    e.reset(p, 160)
+    e.reset(p, 192)
     for (let j = 0; j < 60; j++) go(1, 1)
     const surge = s[2]
     for (let j = 0; j < 60; j++) go(0, 0)

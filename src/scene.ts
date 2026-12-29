@@ -176,7 +176,8 @@ export function scene(
       const [u, v] = pts[i]
       const q = i / segs
       const side = noise(seed + i * 2.3) > 0.48 ? 1 : -1
-      const bladeLen = (0.34 + noise(seed + i * 1.1) * 0.78) * (0.48 + size * 0.072) * (0.65 + q * 0.45)
+      const bladeLen =
+        (0.34 + noise(seed + i * 1.1) * 0.78) * (0.48 + size * 0.072) * (0.65 + q * 0.45)
       const flutter = sin(t * 1.2 + seed + i * 0.7) * 0.14
       // Buoyant golden-olive pneumatocyst bladder at blade root
       if (!near && i % 2 === 0) {
@@ -386,7 +387,14 @@ export function scene(
     c.fillStyle = bell
     c.beginPath()
     c.moveTo(x - rx, y + ry * 0.16)
-    c.bezierCurveTo(x - rx * 1.05, y - ry * 1.15, x + rx * 1.05, y - ry * 1.15, x + rx, y + ry * 0.16)
+    c.bezierCurveTo(
+      x - rx * 1.05,
+      y - ry * 1.15,
+      x + rx * 1.05,
+      y - ry * 1.15,
+      x + rx,
+      y + ry * 0.16,
+    )
     c.quadraticCurveTo(x, y + ry * 0.44, x - rx, y + ry * 0.16)
     c.closePath()
     c.fill()
@@ -421,27 +429,49 @@ export function scene(
       aspect = w / H
     const smooth = (a: number, b: number, rate: number) => mix(a, b, 1 - Math.exp(-dt * rate))
     const outside = clamp((px - 26) / 23),
-      deep = clamp((py - 10) / 26) * clamp((710 - px) / 50),
+      deep = clamp((py - 10) / 26) * max(clamp((710 - px) / 50), clamp((px - 940) / 70)),
       other = s[S.Crossing]
+    const bay = clamp((px - 1360) / 50) * clamp((1540 - px) / 40)
     const storm = clamp((px - 105) / 23) * clamp((251 - px) / 25),
       fall = clamp((px - 229) / 25) * clamp((707 - px) / 45),
       ice = clamp((px - 651) / 47) * clamp((837 - px) / 40),
-      dawn = clamp((px - 308) / 28) * clamp((707 - px) / 45)
+      dawn = max(clamp((px - 308) / 28) * clamp((707 - px) / 45), clamp((px - 1800) / 60))
     const poolArt = art ? 1 - clamp((px - 27) / 16) : 0
-    const coastArt = art ? (1 - poolArt) * clamp((123 - px) / 22) : 0
-    const abyssArt = art ? clamp((px - 248) / 24) * clamp((386 - px) / 31) * clamp((py - 19) / 16) : 0
-    const otherArt = art ? clamp((px - 386) / 39) * clamp((704 - px) / 36) * clamp((py - 17) / 19) : 0
+    const coastArt = px > 940 ? (art ? bay : 0) : art ? (1 - poolArt) * clamp((123 - px) / 22) : 0
+    const abyssArt =
+      px > 940
+        ? art
+          ? clamp((px - 940) / 90) * clamp((1290 - px) / 60)
+          : 0
+        : art
+          ? clamp((px - 248) / 24) * clamp((386 - px) / 31) * clamp((py - 19) / 16)
+          : 0
+    const otherArt =
+      px > 940
+        ? art
+          ? clamp((px - 1230) / 60) * clamp((1410 - px) / 50)
+          : 0
+        : art
+          ? clamp((px - 386) / 39) * clamp((704 - px) / 36) * clamp((py - 17) / 19)
+          : 0
     const authored = max(poolArt, coastArt, abyssArt, otherArt)
 
     animal?.light({ low, pool: poolArt, coast: coastArt, abyss: abyssArt, other: otherArt }, t)
 
-    const wide = clamp((px - 462) / 36) * clamp((566 - px) / 17)
+    const wide = max(
+      clamp((px - 462) / 36) * clamp((566 - px) / 17),
+      clamp((px - 830) / 45) * clamp((1905 - px) / 65) * (1 + 1.7 * clamp((px - 1040) / 80)),
+    )
     drift += dt * s[35]
+    const voices = clamp((px - 1110) / 24) * clamp((1195 - px) / 24)
+    const arena = clamp((px - 1675) / 42) * clamp((1815 - px) / 36)
     const aim = title
       ? 10.6
       : 13 +
         outside * 6 +
         wide * 11 +
+        arena * 11 +
+        voices * 9 +
         storm * 6 +
         clamp(s[S.Finale] * 0.32) * 17 * clamp((678 - px) / 45) +
         ice * 5 +
@@ -452,8 +482,16 @@ export function scene(
     const view = max(h, (title ? 13 : 17) / aspect),
       unit = H / view,
       span = w / unit
-    cx = smooth(cx, title ? 13 : px + vx * (steady ? 0.04 : 0.21) - wide * 4, 5.8)
-    cy = smooth(cy, title ? 4.8 : py + vy * 0.125 + (py < 1 ? 1 : 0), 6.5)
+    cx = smooth(
+      cx,
+      title ? 13 : px + vx * (steady ? 0.04 : 0.21) + wide * (px > 830 ? 2 : -4) + arena * 10,
+      5.8,
+    )
+    cy = smooth(
+      cy,
+      title ? 4.8 : py + vy * 0.125 + (py < 1 ? 1 : 0) + (54 - py) * (voices * 0.6 + arena * 0.31),
+      6.5,
+    )
     face = smooth(face, s[4], 9)
     friendFace = smooth(friendFace, s[S.FriendVX] < 0 ? -1 : 1, 7)
     bank = smooth(bank, max(-1, min(1, ((prev - s[5]) / (dt + 0.001)) * 0.28)), 8)
@@ -546,7 +584,13 @@ export function scene(
     c.rect(0, max(0, surf), w, H)
     c.clip()
     if (authored < 1) {
-      c.drawImage(reef, (w - aw) * (0.5 + 0.45 * sin((cx - 13) * 0.046)), shift - ah * 0.015, aw, ah)
+      c.drawImage(
+        reef,
+        (w - aw) * (0.5 + 0.45 * sin((cx - 13) * 0.046)),
+        shift - ah * 0.015,
+        aw,
+        ah,
+      )
     }
     for (const [i, alpha] of [storm, fall, dawn, ice].entries()) {
       if (alpha <= 0 || authored >= 1) continue
@@ -564,7 +608,13 @@ export function scene(
       const height = image.height * scale
       const offset = clamp(anchor + slide)
       c.globalAlpha = strength
-      c.drawImage(image, (w - width) * offset, max(0, surf) + (H - max(0, surf) - height) * 0.56, width, height)
+      c.drawImage(
+        image,
+        (w - width) * offset,
+        max(0, surf) + (H - max(0, surf) - height) * 0.56,
+        width,
+        height,
+      )
       c.globalAlpha = 1
     }
     matte(4, poolArt, 0.44, cx * 0.009 - 0.12)
@@ -574,7 +624,10 @@ export function scene(
 
     // Domain-graded depth absorption haze
     const fog = c.createLinearGradient(0, max(0, surf), 0, H)
-    if (otherArt > 0.45) {
+    if (bay > 0.05) {
+      fog.addColorStop(0, '#cffea524')
+      fog.addColorStop(1, '#1e796c42')
+    } else if (otherArt > 0.45) {
       fog.addColorStop(0, `rgba(26,28,42,${0.08 * otherArt})`)
       fog.addColorStop(1, `rgba(12,18,34,${0.26 * otherArt})`)
     } else if (abyssArt > 0.45) {
@@ -634,7 +687,7 @@ export function scene(
             : otherArt > 0.2
               ? 0.48 * otherArt
               : abyssArt > 0.2
-                ? 0.20 * abyssArt
+                ? 0.2 * abyssArt
                 : min(1, 1 - deep + dawn * 0.55)
       c.globalAlpha = rayStrength
       const rayCount = art ? 9 : 12
@@ -650,7 +703,12 @@ export function scene(
       const sy = max(0, surf)
       const len = H * 1.15
       for (let i = 0; i < rayCount; i++) {
-        const ax = w * (noise(i + 33) * 1.32 - 0.14 + 0.028 * sin(0.22 * t + i) - cx * 0.001)
+        const ax =
+          w *
+          (noise(i + 33) * 1.32 -
+            0.14 +
+            0.028 * sin(0.22 * t + i) -
+            (cx < 850 ? cx : cx - 1200) * 0.001)
         const bw = w * (0.048 + noise(i + 5) * 0.095)
         const peak = 0.065 + noise(i + 12) * 0.055
         c.save()
@@ -696,13 +754,15 @@ export function scene(
     for (let i = 0; i < 95; i++) {
       const a = i % 3
       const centre = 9 + a * 11 + ((t * 0.57 + 45 - a * 4) % 48) - 19
-      const x = centre + noise(i) * 6 + sin(t * 1.8 + i) * 0.1 + Math.floor((cx - centre + 21) / 48) * 48
+      const x =
+        centre + noise(i) * 6 + sin(t * 1.8 + i) * 0.1 + Math.floor((cx - centre + 21) / 48) * 48
       if (art && (x < 34 || otherArt > 0.5)) continue
       const y = 2.6 + a * 3.3 + noise(i + 3) * 1.6 + sin(t * 0.6 + x * 0.8) * 0.34
       if (x < left - 0.5 || x > right + 0.5 || y > floor(x) || (x > 700 && x < 800)) continue
       const l = 0.09 + noise(i + 4) * 0.14
       const glint = 0.45 + 0.4 * sin(t * 3.2 + i * 1.7)
-      c.fillStyle = deep > 0.63 ? `rgba(138,214,228,${0.32 * glint})` : `rgba(16,66,82,${0.55 * glint})`
+      c.fillStyle =
+        deep > 0.63 ? `rgba(138,214,228,${0.32 * glint})` : `rgba(16,66,82,${0.55 * glint})`
       c.beginPath()
       c.moveTo(x + l, y)
       c.quadraticCurveTo(x, y - l * 0.42, x - l, y)
@@ -714,15 +774,29 @@ export function scene(
     const moteCount = low ? 90 : 280
     for (let i = 0; i < moteCount; i++) {
       const f = noise(3 * i + 4)
-      const u = noise(i + 2) + 0.008 * t + drift * 0.011 + sin(i + t) * 0.003 - (cx * (0.25 + f)) / span
-      const v = noise(i * 4 + 1) - t * (0.009 + otherArt * 0.032) * (1 + f) - (cy * (0.35 + f)) / view
+      const u =
+        noise(i + 2) + 0.008 * t + drift * 0.011 + sin(i + t) * 0.003 - (cx * (0.25 + f)) / span
+      const v =
+        noise(i * 4 + 1) - t * (0.009 + otherArt * 0.032) * (1 + f) - (cy * (0.35 + f)) / view
       const mx = left + (u - Math.floor(u)) * span
       const my = top + (v - Math.floor(v)) * view
       const mr = 0.009 + 0.017 * f
       if (otherArt > 0.35) {
-        ellipse(mx, my, mr * 1.3, mr * 1.3, i % 4 ? 'rgba(255,222,168,0.32)' : 'rgba(255,244,212,0.68)')
+        ellipse(
+          mx,
+          my,
+          mr * 1.3,
+          mr * 1.3,
+          i % 4 ? 'rgba(255,222,168,0.32)' : 'rgba(255,244,212,0.68)',
+        )
       } else if (abyssArt > 0.35) {
-        ellipse(mx, my, mr * 1.2, mr * 1.2, i % 5 ? 'rgba(132,232,240,0.30)' : 'rgba(218,255,250,0.62)')
+        ellipse(
+          mx,
+          my,
+          mr * 1.2,
+          mr * 1.2,
+          i % 5 ? 'rgba(132,232,240,0.30)' : 'rgba(218,255,250,0.62)',
+        )
       } else {
         ellipse(mx, my, mr, mr * 1.15, i % 5 ? 'rgba(176,255,246,0.28)' : 'rgba(242,255,250,0.60)')
       }
@@ -859,7 +933,8 @@ export function scene(
     }
 
     // Campaign landmarks, sculpted rock arches, ammonites, hunter, whale fall, ice shelves
-    if (!title) landmarks(c, world, left, right, t, orca)
+    // Avoid a WebGL tile readback for each background whale in large pods.
+    if (!title) landmarks(c, world, left, right, t, low ? painted : orca)
 
     // Interactive fish shoals (salmon / herring)
     for (let i = 48; i < 108; i += 6) {
@@ -891,8 +966,8 @@ export function scene(
       c.fillStyle = fg
       c.beginPath()
       c.moveTo(0.28, 0)
-      c.bezierCurveTo(0.14, -0.10, -0.08, -0.08, -0.22, 0)
-      c.bezierCurveTo(-0.08, 0.08, 0.14, 0.10, 0.28, 0)
+      c.bezierCurveTo(0.14, -0.1, -0.08, -0.08, -0.22, 0)
+      c.bezierCurveTo(-0.08, 0.08, 0.14, 0.1, 0.28, 0)
       c.closePath()
       c.fill()
       // Subtle specular flash on echo hit or turn
@@ -984,12 +1059,20 @@ export function scene(
         const k = clamp(d.life / d.maxLife)
         const r = d.size * (0.45 + 0.55 * k)
         if (d.spray) {
-          const spCol = coastArt > 0.3 ? `rgba(255,248,228,${0.82 * k})` : `rgba(220,252,250,${0.76 * k})`
+          const spCol =
+            coastArt > 0.3 ? `rgba(255,248,228,${0.82 * k})` : `rgba(220,252,250,${0.76 * k})`
           ellipse(d.x, d.y, r * 0.75, r * 1.85, spCol)
         } else {
-          const rimCol = otherArt > 0.4 ? `rgba(255,232,188,${0.62 * k})` : `rgba(216,255,250,${0.66 * k})`
+          const rimCol =
+            otherArt > 0.4 ? `rgba(255,232,188,${0.62 * k})` : `rgba(216,255,250,${0.66 * k})`
           ellipse(d.x, d.y, r, r, rimCol)
-          ellipse(d.x - r * 0.18, d.y - r * 0.18, r * 0.55, r * 0.55, `rgba(28,118,142,${0.38 * k})`)
+          ellipse(
+            d.x - r * 0.18,
+            d.y - r * 0.18,
+            r * 0.55,
+            r * 0.55,
+            `rgba(28,118,142,${0.38 * k})`,
+          )
         }
       }
     }
@@ -1104,7 +1187,9 @@ export function scene(
         }
         line(
           points,
-          (art ? ['rgba(232,255,246,0.72)', 'rgba(128,214,208,0.44)'] : ['#ddfffbbb', '#85d5d499', '#cefff777'])[k],
+          (art
+            ? ['rgba(232,255,246,0.72)', 'rgba(128,214,208,0.44)']
+            : ['#ddfffbbb', '#85d5d499', '#cefff777'])[k],
           art ? 0.042 : 0.047,
         )
       }

@@ -51,11 +51,31 @@ try {
   await p.goto(pathToFileURL(resolve('build/ORCINUS.html')).href)
   await p.waitForSelector('#begin:enabled', { timeout: 6000 })
   const shot = (name) =>
-    process.argv.includes('--check') || !['kelp', 'apparition', 'chimney'].includes(name)
+    process.argv.includes('--check') ||
+    ![
+      'crossing-pod',
+      'tether',
+      'taken',
+      'leap',
+      'vents',
+      'voices',
+      'mountain',
+      'paradise',
+      'exodus',
+      'witness',
+      'heart',
+      'release-song',
+      'shore',
+    ].includes(name)
       ? undefined
       : p.screenshot({ path: 'docs/' + name + '.jpg', quality: 89 })
   await p.evaluate(() => window.run(''))
   await shot('title')
+  if (process.argv.includes('--low')) {
+    await p.locator('#help').evaluate((b) => b.click())
+    await p.check('#low')
+    await p.locator('#resume').evaluate((b) => b.click())
+  }
   await p.evaluate(() => document.querySelector('#begin').click())
   for (const [keys, name] of actions) {
     await p.evaluate((k) => window.run(k), keys)
@@ -65,12 +85,13 @@ try {
       console.log(name, await p.locator('#chapter').textContent())
     }
   }
-  assert.match(await p.locator('#chapter').textContent(), /Homecoming/)
+  assert.match(await p.locator('#chapter').textContent(), /Far Shore/)
   await p.keyboard.press('Escape')
   assert.ok(await p.isVisible('#menu'))
   assert.equal(await p.evaluate(() => localStorage.getItem('orcinus.v2.passage.seal')), '1')
   assert.equal(await p.evaluate(() => localStorage.getItem('orcinus.v2.passage.spiral')), '2')
   assert.equal(await p.evaluate(() => localStorage.getItem('orcinus.v2.passage.bluefin')), '1')
+  assert.equal(await p.evaluate(() => localStorage.getItem('orcinus.v2.passage.giant')), '1')
   await p.reload()
   await p.waitForSelector('#begin:enabled', { timeout: 5000 })
   assert.equal(await p.locator('#begin').textContent(), 'Continue')
@@ -78,7 +99,7 @@ try {
     document.querySelector('#begin').click()
     window.run('')
   })
-  assert.match(await p.locator('#chapter').textContent(), /Homecoming/)
+  assert.match(await p.locator('#chapter').textContent(), /Far Shore/)
   await p.keyboard.press('Escape')
   await p.locator('#quit').evaluate((b) => b.click())
   await p.locator('#new').evaluate((b) => b.click())

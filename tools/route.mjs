@@ -258,5 +258,85 @@ export function route(g, upper = false, counter = false, kelp = false) {
   hold(10)
   drive('', 'pair')
   assert.equal(s[108], 12)
+  until(() => !s[7], 'B')
+  east(884, 10, 'crossing-pod')
+  if (kelp) {
+    go(909, 18)
+    drive('B', 'tether')
+    until(() => s[178], 'D+', 22)
+    go(904, 14)
+    until(() => s[7], 'RU+')
+    drive('R+', 'leap')
+    until(() => !s[7], 'R+')
+    assert.ok(s[0] > 920, 'breach across the net')
+  } else {
+    go(907, 42)
+    east(930, 42)
+  }
+  east(959, 12, 'taken')
+  go(1009, 12)
+  go(1021, 76)
+  drive('B', 'vents')
+  east(1067, 76)
+  go(1071, 39)
+  east(1137, 45)
+  drive('EB')
+  hold(11)
+  drive('B', 'voices')
+  go(1160, 72)
+  drive('QB')
+  east(1252, 55)
+  for (const at of [1292, 1344]) {
+    go(at - 17, 53)
+    drive('EB')
+    const gap = () => (at === 1292 ? s[163] : 106 - s[163])
+    until(
+      () => s[0] > at + 5,
+      () =>
+        'R+' + (s[1] + s[3] * 0.21 > gap() + 1 ? 'U' : s[1] + s[3] * 0.21 < gap() - 1 ? 'D' : ''),
+    )
+    drive('R+', at === 1292 ? 'mountain' : '')
+  }
+  go(1477, 56)
+  drive('B', 'paradise')
+  until(() => s[167], 'R+')
+  until(() => s[165], 'L+')
+  go(1535, 65)
+  east(1578, 65)
+  drive('RQ+', 'exodus')
+  go(1586, 38)
+  east(1628, 38)
+  go(1637, 68)
+  east(1725, 67)
+  go(1730, 67)
+  until(() => s[171] < 1, 'B')
+  until(() => s[171] > 2.85, 'B')
+  drive('B', 'witness')
+  hold(14, 'U+')
+  hold(5)
+  assert.equal(s[170], 1, 'cage')
+  go(1754, 60)
+  until(() => s[171] < 1, 'B')
+  until(() => s[171] > 2.85, 'B')
+  go(1754, 39)
+  drive('EB')
+  hold(9)
+  drive('B', 'heart')
+  until(
+    () => s[170] === 2,
+    () =>
+      'R+' + (s[1] + s[3] * 0.21 > s[173] + 1 ? 'U' : s[1] + s[3] * 0.21 < s[173] - 1 ? 'D' : ''),
+    35,
+  )
+  go(1740, 67)
+  drive('QB')
+  hold(10)
+  drive('B', 'release-song')
+  east(1887, 43)
+  east(1920, 10)
+  until(() => s[108] === 21, 'U+')
+  hold(25)
+  drive('B', 'shore')
+  assert.equal(s[108], 21)
   return actions
 }

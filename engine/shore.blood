@@ -1,0 +1,213 @@
+namespace sea
+
+// Chapter starts are safe water, on the near side of each challenge.
+// Return a failed chase to its entrance without resetting prior animal bonds.
+fn landfall(mut s: [f64], stage: f64) {
+    s[0] = 852.0
+    s[1] = 5.0
+    if stage >= 14.0 { s[0] = 988.0
+        s[179] = 8.0 }
+    if stage >= 15.0 { s[0] = 1114.0
+        s[1] = 43.0 }
+    if stage >= 16.0 { s[0] = 1248.0
+        s[162] = 1.0 }
+    if stage >= 17.0 { s[0] = 1410.0 }
+    if stage >= 18.0 { s[0] = 1528.0
+        s[165] = 1.0 }
+    if stage >= 19.0 { s[0] = 1696.0 }
+    if stage >= 20.0 { s[0] = 1824.0
+        s[170] = 3.0 }
+    if stage >= 21.0 { s[0] = 1935.0
+        s[1] = 0.4 }
+    if stage >= 15.0 && stage < 21.0 { s[26] = 1.0 }
+}
+
+fn shoreHull(mut s: [f64], x: f64, y: f64, r: f64) {
+    let stage = s[108]
+    // The protagonist cannot outrun the calf before their reunion.
+    if stage < 12.0 { contact(mut s,-1.0,0.0,x+r-845.0) }
+    shelf(mut s,x,y,r,918.0,920.0,-0.7,36.0)
+    overhead(mut s,x,y,r,1036.0,1060.0,69.0)
+    overhead(mut s,x,y,r,1060.0,1880.0,19.0)
+    shelf(mut s,x,y,r,1081.0,1099.0,52.0,110.0)
+    if stage == 15.0 && s[162] == 0.0 { contact(mut s,-1.0,0.0,x+r-1192.0) }
+    // Oscillating rib pairs. The two gaps move in opposite directions.
+    veil(mut s,x,y,r,1292.0,s[163],1.85)
+    veil(mut s,x,y,r,1344.0,106.0-s[163],1.85)
+    if stage == 17.0 && s[165] == 0.0 { contact(mut s,-1.0,0.0,x+r-1508.0) }
+    overhead(mut s,x,y,r,1554.0,1567.0,55.0)
+    shelf(mut s,x,y,r,1602.0,1618.0,50.0,111.0)
+    overhead(mut s,x,y,r,1650.0,1661.0,56.0)
+    if stage == 19.0 && s[170] < 3.0 { contact(mut s,-1.0,0.0,x+r-1790.0) }
+    if stage >= 21.0 { contact(mut s,1.0,0.0,1898.0+r-x) }
+}
+
+fn shore(mut s: [f64], dt: f64) {
+    let x = s[0]
+    let y = s[1]
+    let stage = s[108]
+    let speed = length(s[2],s[3])
+    s[160] += dt
+    s[163] = 53.0+16.0*std.f64.sin(s[8]*0.72)
+    if stage == 12.0 && x > 849.0 { s[108] = 13.0 }
+    if stage == 13.0 {
+        if s[27] > 0.0 && x > 870.0 { s[161] = 2.0 }
+        if s[161] > 0.0 { s[161] = std.f64.max(0.0,s[161]-dt) }
+        // Break the branch line by crossing it from above. The main net stays taut.
+        if s[178] == 0.0 && length(x-909.0,y-30.0) < 3.7 && s[3] > 8.0 {
+            s[178] = dt
+            s[29] = 11.0
+            s[112] = 33.0
+        }
+        if s[178] > 0.0 { s[178] += dt }
+        if s[179] == 0.0 && x > 948.0 {
+            s[179] = dt
+            s[180] = y
+            s[112] = 34.0
+        }
+        if x > 980.0 { s[108] = 14.0 }
+    }
+    if s[179] > 0.0 { s[179] += dt }
+    if stage == 14.0 {
+        if x > 1012.0 && x < 1035.0 && y > 22.0 && y < 69.0 {
+            s[3] -= dt*(14.0+13.0*std.f64.sin(s[8]*1.5))
+        }
+        if x > 1060.0 && x < 1081.0 && y > 40.0 { s[3] -= dt*17.0 }
+        if x > 1110.0 { s[108] = 15.0 }
+    }
+    if stage == 15.0 {
+        // The Borrower copies the missing singer's voice but its echo is too long.
+        if s[16] == 0.0 {
+            s[174] = length(x-1160.0,y-36.0)/37.0
+            s[175] = length(x-1160.0,y-72.0)/37.0
+        }
+        if s[162] == 0.0 {
+            if s[20] == 0.0 && length(x-1160.0,y-72.0) < 13.0 {
+                s[162] = 1.0
+                s[112] = 21.0
+                s[166] = 1120.0
+            } else if s[164] <= 0.0 && (length(x-1160.0,y-36.0) < 7.0 || (s[20] == 0.0 && length(x-1160.0,y-36.0) < 21.0)) {
+                s[2] = -23.0
+                s[3] = 13.0
+                s[29] = 18.0
+                s[112] = 20.0
+                s[164] = 2.0
+            }
+            if s[164] > 0.0 { s[164] -= dt }
+        } else {
+            // A fast escape wakes it. A slow, quiet crossing loses its attention.
+            if speed > 7.0 || s[20] == 0.0 { s[164] = 3.0 }
+            s[164] = std.f64.max(0.0,s[164]-dt)
+            if s[164] > 0.0 { s[166] += dt*12.5 }
+            else { s[166] = std.f64.max(1110.0,s[166]-dt*4.0) }
+            if x < s[166]+4.0 && s[164] > 0.0 {
+                s[166] = 1108.0
+                s[164] = 0.0
+                s[0] = 1148.0
+                s[1] = 70.0
+                s[2] = -12.0
+                s[3] = -13.0
+                s[29] = 19.0
+                s[112] = 20.0
+            }
+            if x > 1240.0 { s[108] = 16.0 }
+        }
+    }
+    if stage == 16.0 {
+        if x > 1250.0 && x < 1390.0 {
+            s[3] += dt*13.0*std.f64.sin((x-1280.0)*0.06)
+            if s[16] == 0.0 { s[112] = 22.0 }
+        }
+        if x > 1400.0 { s[108] = 17.0 }
+    }
+    if stage == 17.0 {
+        if x > 1504.0 && s[165] == 0.0 {
+            s[167] = 1.0
+            s[2] = -18.0
+            s[112] = 23.0
+        }
+        if s[165] == 0.0 && length(x-1424.0,y-56.0) < 4.2 && s[2] < -7.0 {
+            s[165] = 1.0
+            s[29] = 13.0
+            s[112] = 24.0
+        }
+        if x > 1522.0 { s[108] = 18.0 }
+    }
+    if stage == 18.0 {
+        if x > 1540.0 && s[168] == 0.0 { s[168] = 1497.0 }
+        if s[168] > 0.0 {
+            if s[20] == 0.0 && s[169] <= 0.0 { s[169] = 6.0
+                if s[178] > 0.0 { s[169] = 9.0 }
+                s[112] = 25.0 }
+            s[169] = std.f64.max(0.0,s[169]-dt)
+            if s[169] <= 3.0 { s[168] += dt*9.0 }
+            if x < s[168]+1.0 {
+                s[0] = 1528.0
+                s[1] = 43.0
+                s[2] = 0.0
+                s[3] = 0.0
+                s[168] = 0.0
+                s[169] = 0.0
+                s[112] = 26.0
+            }
+        }
+        if x > 1684.0 { s[108] = 19.0 }
+    }
+    if stage == 19.0 { witness(mut s,dt) }
+    if stage == 20.0 && x > 1910.0 && y < 1.0 {
+        s[108] = 21.0
+        s[112] = 32.0
+    }
+    if stage != s[108] { s[160] = 0.0 }
+}
+
+// The Witness vitrifies a line of water. Bait a cast at the prison,
+// leave its path, find the soft seam by echo and draw the pod through.
+fn witness(mut s: [f64], dt: f64) {
+    let x = s[0]
+    let y = s[1]
+    let phase = s[170]
+    s[171] += dt
+    s[173] = 39.0+8.0*std.f64.sin(s[8]*1.3)
+    if phase < 2.0 {
+        if s[171] < 2.8 { s[172] = y }
+        if s[171] > 4.2 && s[171] <= 4.2+dt {
+            if std.f64.abs(y-s[172]) < 5.0 && x > 1705.0 {
+                s[2] = -24.0
+                s[3] = 7.0
+                s[29] = 18.0
+                s[112] = 27.0
+            } else if phase == 0.0 && std.f64.abs(s[172]-67.0) < 6.0 && x > 1705.0 {
+                s[170] = 1.0
+                s[112] = 28.0
+            }
+        }
+        if s[171] > 5.2 { s[171] = 0.0 }
+    }
+    if phase == 1.0 {
+        if s[16] == 0.0 { s[176] = length(x-1778.0,y-s[173])/34.0 }
+        if s[176] > 0.0 && s[16] >= s[176] && s[16] < s[176]+dt {
+            s[177] = 4.0
+            s[112] = 29.0
+        }
+        s[177] = std.f64.max(0.0,s[177]-dt)
+        if s[177] == 0.0 && length(x-1778.0,y-s[173]) < 6.0 && s[2] > 6.0 {
+            s[2] = -16.0
+            s[29] = 13.0
+            s[112] = 35.0
+        }
+        if s[177] > 0.0 && length(x-1778.0,y-s[173]) < 5.0 && s[2] > 8.0 {
+            s[170] = 2.0
+            s[171] = 0.0
+            s[29] = 20.0
+            s[2] = -12.0
+            s[112] = 30.0
+        }
+    }
+    if phase == 2.0 && s[20] == 0.0 && length(x-1740.0,y-67.0) < 15.0 {
+        s[170] = 3.0
+        s[171] = 0.0
+        s[112] = 31.0
+    }
+    if phase == 3.0 && x > 1810.0 { s[108] = 20.0 }
+}

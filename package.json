@@ -4,6 +4,7 @@
   "type": "module",
   "version": "0.1.0",
   "scripts": {
+    "start": "node tools/play.mjs",
     "engine": "cd engine && blood build sea --target wasm32-unknown --emit cdylib -o ../build/sea.wasm",
     "build": "npm run engine && npm run display",
     "display": "tsc --noEmit && node tools/pack.mjs",

@@ -13,6 +13,15 @@ export const titles = [
   'An Opening',
   'Two Shadows',
   'Homecoming',
+  'Where Giants Surface',
+  'The Smoking Strait',
+  'Graveyard of Songs',
+  'The Mountain That Swims',
+  'The Perfect Bay',
+  'The Last Migration',
+  'The Eternal Aquarium',
+  'The Passage of Whales',
+  'The Far Shore',
 ]
 export function bearing(s: Float64Array) {
   const x = s[0],
@@ -118,5 +127,70 @@ export function bearing(s: Float64Array) {
     return x < 743 || x > 765 ? 'Return to the opening' : 'Call to the calf as it breathes'
   if (stage === 11)
     return x < 800 ? 'Lead the calf under the ice to the right' : 'Surface together beyond the ice'
-  return 'Homecoming'
+  if (stage === 12) return 'Swim east with the calf into open water'
+  if (stage === 13) {
+    if (!s[S.Giant] && x > 882 && x < 917 && y > 16)
+      return 'Dive hard through the orange line to free the whale'
+    if (x < 922) return 'Clear the drifting net with a rising surge or dive beneath its weights'
+    if (s[S.CaptureTime]) return 'Follow the stolen calf down the smoking strait'
+    return 'Follow the great whales to the smoking strait'
+  }
+  if (stage === 14) {
+    if (x < 1036) return 'Take a breath. Dive against the red plume and below the arch'
+    if (x < 1081) return 'Ride the pale updraft over the basalt sill'
+    return 'Two voices answer from the east'
+  }
+  if (stage === 15) {
+    if (s[S.SingerFree]) return 'Swim quietly past the teeth or outrun them to the east'
+    if (x < 1130) return 'Listen for the two singers to the east'
+    return 'Echo between the singers. Answer the smaller return up close'
+  }
+  if (stage === 16)
+    return x < 1350
+      ? 'Follow the moving gaps between its ribs'
+      : 'Swim out past the crown of the mountain'
+  if (stage === 17) {
+    if (s[S.GlassOpen]) return 'Take the pod east through the broken glass'
+    if (s[S.Rebound]) return 'Return west. Strike the training float at speed'
+    return 'Follow the pod to the edge of the bay'
+  }
+  if (stage === 18) {
+    if (y < 55 && x > 1548 && x < 1569) return 'Dive beneath the arch'
+    if (x < 1555) return 'Dive under the falling arch. Call to slow the glass'
+    if (x < 1619) return 'Climb over the middle reef. The pod can hold back the glass'
+    return 'Dive below the last arch and race the tide'
+  }
+  if (stage === 19) {
+    if (s[S.Witness] === 0)
+      return s[S.GazeTime] > 2.8
+        ? 'Leave the line before it freezes'
+        : 'Draw its gaze across the cage below. Dodge when the line hardens'
+    if (s[S.Witness] === 1)
+      return s[S.Exposed]
+        ? 'Surge east into the shining seam'
+        : 'Echo near the face. Dodge the line of glass'
+    if (s[S.Witness] === 2) return 'Swim back to the cage below and call the pod'
+    return 'Pass through the open crown'
+  }
+  if (stage === 20)
+    return x < 1880 ? 'Follow the freed whales east' : 'Rise with the calf into daylight'
+  return 'The Far Shore   ·   The sea is open'
+}
+export const shoreCues: Record<number, string> = {
+  20: 'Those teeth wore a familiar voice',
+  21: 'The singer slips free. Something follows.',
+  22: 'The mountainside answers with a heartbeat',
+  23: 'The same turn. The same glass. The float to the west.',
+  24: 'This time the gate opens from inside',
+  25: 'The pod holds the tide',
+  26: 'The tide caught you. Call while you swim to hold it back',
+  27: 'Wait for the line to lock, then dive or rise',
+  28: 'The glass splits. Echo near the face.',
+  29: 'Surge through the bright seam',
+  30: 'Return to the broken cage. Call them out.',
+  31: 'Every voice at once',
+  33: 'A deep voice answers as the line breaks',
+  34: 'The calf falls silent',
+  35: 'Its shell turns you back. Listen for a seam.',
+  32: 'The calf chooses the open sea.     ·     ORCINUS     ·     End',
 }

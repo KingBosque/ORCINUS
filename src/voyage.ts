@@ -581,7 +581,8 @@ export function landmarks(
     stage = s[S.Stage],
     age = s[S.Haunt]
   c.save()
-  if (right > 682) iceShelf(c, s, left, right, t, orca)
+  if (right > 820) farSea(c, world, left, right, orca)
+  if (right > 682 && left < 850 && stage <= 12) iceShelf(c, s, left, right, t, orca)
   if (left < 33 && age < 3) {
     wave(c, 15, 16, age * 6, '#ffebac9c')
     halo(c, 15, 13, 4, '#ffe7ab63')
@@ -965,10 +966,6 @@ function iceShelf(c: C, s: Float64Array, left: number, right: number, t: number,
       orca(c, ox - 14, 2.6 + sin(t), 0.82, 1, 0.12 * cos(t), t * 4, 0.55, 0, 0, 0, 2)
     else for (let i = 0; i < 3; i++) wave(c, ox, oy, (t * 6 + i * 2) % 20, '#fff9c18c')
   }
-  if (right > 860) {
-    path(c, 'M862 -3L868 -7H960V39H862Z', '#0b2839')
-    path(c, 'M862 -3L868 -7H960V-1H862Z', '#add0da')
-  }
 }
 
 // Sculpted organic stone monoliths & basalt arches replacing the ugly raw sawtooth rectangles!
@@ -1243,4 +1240,434 @@ function fishingGround(c: C, world: World, left: number, right: number, t: numbe
   for (let i = 0; i < 5; i++) line(c, `M${-0.93 + i * 0.32} -.28l.14 .52`, '#eaffff', 0.08)
   dot(c, 1.1, -0.07, 0.13, '#071d35')
   c.restore()
+}
+
+// The long crossing. Local origin at the shoulder, metres in world space.
+function giant(c: C, x: number, y: number, k: number, t: number) {
+  c.save()
+  c.translate(x, y)
+  c.scale(k, k)
+  c.rotate(0.085 * sin(t))
+  const f = 2.3 * sin(t * 1.6),
+    q = f * 0.32
+  const g = c.createLinearGradient(0, -3, 0, 2.7)
+  g.addColorStop(0, '#749699')
+  g.addColorStop(0.28, '#25425a')
+  g.addColorStop(0.75, '#112337')
+  g.addColorStop(1, '#abbebe')
+  path(
+    c,
+    `M-13 ${f} Q-8 ${q - 0.7} -6 -1.6 L-5.7 -2.45 L-4.9 -1.9 Q3 -3.6 9 -.72 Q10 .5 7 1.6 Q2 3.7 -4 1.4 Q-9 ${q + 0.6} -13 ${f + 0.38}Z`,
+    g,
+  )
+  path(
+    c,
+    `M-12 ${f} q-2 -1 -4 -1 Q-15 ${f + 0.4} -12 ${f + 0.6} L-14 ${f + 1.5}Q-11 ${f + 1} -12 ${f}`,
+    '#21394e',
+  )
+  for (let j = 0; j < 8; j++)
+    line(c, `M${3 - 0.32 * j} ${0.58 + 0.2 * j} Q6 ${0.8 + j * 0.29} 9 -.16`, '#b7cbca9c', 0.072)
+  for (let i = 0; i < 27; i++)
+    dot(c, 3 + noise(i) * 5, -1.4 + noise(18 + i) * 0.96, 0.06, '#d9d6b5a6')
+  dot(c, 3.6, 0.35, 0.19, '#06182c')
+  dot(c, 3.67, 0.29, 0.06, '#f9ecd9')
+  c.translate(1, 1)
+  c.rotate(0.22 * sin(1.6 * t))
+  path(c, 'M0 0Q-2 .5 -5.9 5.1 Q-5 5.45 -2 3.54 Q1.5 1 .5 0', '#688691')
+  line(c, 'M-5.9 5.1Q-4 5.3 -.1 1.9', '#ebf7dd', 0.15)
+  c.restore()
+}
+
+function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw) {
+  const s = world.s,
+    x = s[0],
+    y = s[1],
+    stage = s[108],
+    t = s[8]
+  function whale(a: number, b: number, k: number, face = 1, kind = 1) {
+    if (a < left - 6 || a > right + 6) return
+    orca(
+      c,
+      a,
+      b,
+      k,
+      face,
+      0.08 * sin(t * 1.8 + a),
+      t * 4 + a * 0.07,
+      0.64,
+      0,
+      0,
+      kind === 3 ? 0.82 : 0.23,
+      kind,
+    )
+  }
+  function reef(a: number, b: number, h: number, down: boolean) {
+    if (b < left || a > right) return
+    c.save()
+    c.translate(a, h)
+    c.scale(1, down ? -1 : 1)
+    const w = b - a
+    const g = c.createLinearGradient(0, 0, 0, 44)
+    g.addColorStop(0, '#487688')
+    g.addColorStop(0.12, '#20354d')
+    g.addColorStop(1, '#070d23')
+    path(c, `M0 100V3Q0 0 3 0H${w - 3}Q${w} 0 ${w} 3 V100Z`, g)
+    for (let i = 0; i < w; i += 1.6) {
+      const j = noise(i + a)
+      path(c, `M${i} 2l.5 -2l1 1l-.5 ${9 + j * 26}Z`, j > 0.4 ? '#899fd025' : '#03092454')
+      line(c, `M${i} 1q.7 -1.5 1.6 -1`, '#bbe8db75', 0.15)
+    }
+    c.restore()
+  }
+  function glass(a: number) {
+    c.save()
+    const g = c.createLinearGradient(a - 13, 0, a, 0)
+    g.addColorStop(0, '#adeaff00')
+    g.addColorStop(1, '#a8fbff96')
+    c.fillStyle = g
+    c.fillRect(a - 13, 19, 13, 80)
+    line(c, `M${a} 19V99`, '#c5ffff', 0.32)
+    for (let i = 0; i < 22; i++)
+      path(c, `M${a} ${i * 3.5 + 19}l${-noise(i) * 7} -4l${noise(i) * 7} 8Z`, '#c8fdfa66')
+    c.restore()
+  }
+  c.save()
+  if (left < 1030) {
+    if (stage === 13) {
+      const j = s[S.PartnerLeap]
+      if (!s[S.CaptureTime]) whale(x - 8, max(2, y * 0.5 + 2) - j * (2 - j) * 6, 0.65, 1, 2)
+      whale(x - 14, 6 + sin(t), 0.96)
+    }
+    if (s[S.CaptureTime] > 0 && s[S.CaptureTime] < 5) {
+      const u = s[S.CaptureTime],
+        a = 940 + u * 15,
+        b = max(2, s[S.CaptureDepth] * 0.5 + 2) + u * 7
+      whale(a, b, 0.65, 1, 2)
+      halo(c, a, b, 7, '#ffbc7899')
+      for (let i = -3; i <= 3; i++) line(c, `M${a} ${b - 4}q${i * 2} 4 0 8`, '#ffe4a1', 0.14)
+    }
+    if (left < 924 && right > 882) {
+      const u = s[S.Giant]
+      if (u < 10) {
+        giant(c, 892 - u * 6, 29 + sin(t) + u, 0.99, t)
+        if (!u) {
+          line(c, 'M899 30Q909 32 918 28', '#ffad54', 0.19)
+          halo(c, 909, 30, 4, '#ff9b54a6')
+          dot(c, 909, 30, 0.56, '#ffd165')
+        } else wave(c, 909, 30, min(u * 12, 99), '#ffda8a8a', 0.16)
+      }
+    }
+    for (let i = 0; i < 4; i++) {
+      c.save()
+      c.globalAlpha = 0.33 + i * 0.15
+      const a = 860 + i * 37 + 11 * sin(t * 0.33 + i)
+      if (a > left - 17 && a < right + 18)
+        giant(c, a, 17 + 6 * sin(t * 0.38 + i * 2), 0.88 + i * 0.12, t + i)
+      c.restore()
+    }
+    for (let i = 0; i < 36; i++) {
+      const a = 919 + 0.48 * sin(i * 0.22 + t)
+      line(c, `M${a - 1} ${i}l2 1l-2 1`, '#adc2b5', 0.075)
+      line(c, `M${a + 1} ${i}l-2 1l2 1`, '#759dac', 0.065)
+    }
+    line(c, 'M918 0V36H920V0', '#292a3a', 0.21)
+    halo(c, 919, 0, 6, '#ff953a8a')
+    dot(c, 919, 0, 0.86, '#ff923d')
+    dot(c, 919, 36, 0.83, '#1a2633')
+  }
+  if (right > 1010 && left < 1110) {
+    reef(1036, 1060, 69, true)
+    reef(1081, 1099, 52, false)
+    for (const a of [1024, 1070]) {
+      const red = a === 1024
+      const h = red ? 1 + 0.76 * sin(t * 1.5) : 1
+      for (let j = 0; j < 6; j++) {
+        const b = a + j * 2.1 - 6,
+          d = world.floor(b) - noise(j) * 10
+        path(c, `M${b - 2} 100L${b - 1} ${d}h2L${b + 2} 100Z`, '#181c2b')
+        halo(c, b, d, 7, red ? '#ff4f1bba' : '#43f6ed99')
+      }
+      for (let i = 0; i < 74; i++) {
+        const b = a + sin(i + t) * 6,
+          d = 84 - ((i * 4.17 + t * 14 * h) % 65)
+        line(c, `M${b} ${d}l.23 ${-h * (2 + sin(i))}`, red ? '#ff965884' : '#9fffffaa', 0.14)
+      }
+    }
+  }
+  if (right > 1060 && left < 1880) {
+    const a = max(1060, left),
+      b = min(1880, right)
+    const tint = c.createLinearGradient(0, 18, 0, 95)
+    tint.addColorStop(0, '#16092a91')
+    tint.addColorStop(0.65, '#06153529')
+    tint.addColorStop(1, '#e6ac7a74')
+    c.fillStyle = tint
+    c.fillRect(a, 19, b - a, 80)
+    c.fillStyle = '#071427'
+    c.fillRect(a, -50, b - a, 69)
+    for (let i = Math.floor(a); i < b; i++) {
+      const l = noise(i) * 3
+      path(c, `M${i} 19l.6 ${l}l.5 ${-l}`, '#0e2035')
+      for (let j = 0; j < 3; j++)
+        dot(c, i, 91 - noise(i * 7 + j) * 66, 0.06 + 0.08 * noise(j + i), '#fef8d8ac')
+    }
+    for (let j = 0; j < 5; j++) {
+      c.beginPath()
+      for (let i = a; i <= b; i += 1) c.lineTo(i, 87 + j * 1.6 + sin(t + i * 0.27 + j) * 0.7)
+      c.strokeStyle = '#fff6c783'
+      c.lineWidth = 0.12
+      c.stroke()
+    }
+  }
+  if (right > 1105 && left < 1255) {
+    for (let i = 0; i < 19; i++) {
+      const a = 1114 + i * 6
+      line(c, `M${a} 93q${i % 2 ? 14 : -14} -16 2 ${-20 - noise(i) * 13}`, '#c0dee437', 1.4)
+    }
+    if (!s[S.SingerFree]) {
+      glass(1192)
+      for (const b of [36, 72]) {
+        const elapsed = s[16] - s[b === 36 ? 174 : 175]
+        const echo = elapsed > 0 && elapsed < (b === 36 ? 2.5 : 1.1)
+        halo(c, 1160, b, 8, '#ffdc8280')
+        if (b === 36 && (echo || s[S.Alert] > 0)) borrower(c, 1160, b, t, -1)
+        else whale(1160, b, 0.91, -1, 3)
+        for (let j = 0; j < 3; j++) wave(c, 1160, b, ((t + j * 0.22) % 4) * 4, '#ffedaa7b', 0.12)
+        if (echo) wave(c, 1160, b, elapsed * 10, b === 36 ? '#ff8e56' : '#87ffff', 0.26)
+      }
+    } else if (stage === 15) {
+      whale(x + 7, 65 + sin(t) * 3, 0.86, 1, 3)
+      borrower(c, s[S.Pursuer], y, t, 1)
+    }
+  }
+  if (right > 1230 && left < 1410) {
+    // A passing silhouette bears a reef on its dorsal ridge.
+    c.save()
+    c.globalAlpha = 0.69
+    giant(c, 1324 + 9 * sin(t * 0.23), 52, 6.7, t * 0.48)
+    c.restore()
+    for (let i = 0; i < 21; i++) {
+      const a = 1250 + i * 6
+      ammonite(c, a, 30 + noise(i) * 50, 0.62 + noise(i + 4), t + i)
+    }
+    for (const a of [1292, 1344]) {
+      const gap = a === 1292 ? s[S.RibGap] : 106 - s[S.RibGap]
+      for (const sign of [-1, 1]) {
+        c.save()
+        c.translate(a, gap + sign * 9.25)
+        c.scale(1, sign)
+        path(c, 'M0 0Q-12 16 -6 80H9Q-6 27 0 0', '#172031')
+        for (let j = 0; j < 7; j++)
+          line(c, `M0 0 Q${-4 - j * 1.6} 26 ${8 - j * 2.3} 70`, '#b0a181a3', 0.4)
+        for (let i = 0; i < 18; i++) dot(c, -3.6 + sin(i * 0.27), 3 + i * 2, 0.44, '#ffd079')
+        halo(c, 0, 0, 7, '#ffe091bb')
+        c.restore()
+      }
+    }
+    halo(c, 1372, 51, 15, '#ffaa62a9')
+    dot(c, 1372, 51, 4, '#3b1b30')
+    dot(c, 1372, 51, 3.3, '#fd9446')
+    dot(c, 1371, 51, 2.4, '#040919')
+    dot(c, 1370, 50, 0.61, '#fffeae')
+    wave(c, 1372, 51, (t * 10) % 24, '#ffce8866', 0.22)
+  }
+  if (right > 1380 && left < 1525) {
+    const open = s[S.GlassOpen]
+    halo(c, 1465, 23, 51, '#ffdf95ad')
+    for (let i = 0; i < 8; i++) {
+      const a = 1411 + i * 14
+      path(c, `M${a} 22l-4 58l12 -58Z`, '#ffe59612')
+    }
+    if (!open) {
+      glass(1508)
+      for (let i = 0; i < 14; i++) {
+        const a = 1410 + i * 7
+        line(c, `M${a} 19Q${a + 3} 23 ${a + 7} 19`, '#feffd490', 0.16)
+      }
+      for (let i = 0; i < 6; i++) {
+        const u = t * 0.67 + i
+        whale(1464 + 36 * sin(u), 48 + 12 * cos(u), 0.72 + 0.2 * noise(i), cos(u), i % 3)
+      }
+      line(c, 'M1424 56V96', '#ffe2a1', 0.16)
+      halo(c, 1424, 56, 9, '#ffb944bc')
+      dot(c, 1424, 56, 1.44, '#f89040')
+      line(c, 'M1422.6 56H1425.4', '#ffefce', 0.27)
+      if (s[S.Rebound] || s[16] < 1.4) wave(c, 1424, 56, (t * 8) % 16, '#ffd09b', 0.19)
+    } else if (stage === 17)
+      for (let i = 0; i < 4; i++) whale(x - 6 - i * 7, 48 + 5 * sin(i + t), 0.81)
+    for (let i = 0; i < 60; i++) {
+      const a = 1432 + noise(i) * 69,
+        b = 29 + noise(i + 67) * 44
+      path(c, `M${a + sin(t + i)} ${b}l-1 -.37l-1 .72Z`, '#ffe591')
+    }
+  }
+  if (right > 1510 && left < 1690) {
+    reef(1554, 1567, 55, true)
+    reef(1602, 1618, 50, false)
+    reef(1650, 1661, 56, true)
+    if (stage === 18) {
+      if (s[S.Giant] && s[S.Chorus] > 3) giant(c, x - 21, 49 + 6 * sin(t), 1.23, t)
+      if (s[S.Tide]) {
+        glass(s[S.Tide])
+        halo(c, s[S.Tide], 51, 46, '#fd827a84')
+        for (let i = 0; i < 5; i++) {
+          const b = 27 + i * 13 + sin(t + i) * 3
+          whale(s[S.Tide] + 5, b, 0.96, 1, i % 3)
+          if (s[S.Chorus] > 3) wave(c, s[S.Tide] + 5, b, (t * 7) % 14, '#fff79d', 0.23)
+        }
+      }
+      whale(x - 6, y + 3, 0.94, 1, 3)
+    }
+  }
+  if (right > 1660 && left < 1840) aquarium(c, s, t, whale)
+  if (right > 1800 && stage >= 20) {
+    const exit = s[S.PassageTime]
+    for (let i = 0; i < 5; i++) {
+      const a = 1827 + ((exit * 6 + i * 17) % 88)
+      giant(c, a, max(14, 62 - (a - 1830) * 0.51) + sin(t + i) * 3, 0.7 + noise(i), t + i)
+    }
+    for (let i = 0; i < 5; i++)
+      whale(x - 9 - i * 6, max(2, y + sin(t + i) * 4 + 3), 0.77 + i * 0.055, 1, i % 2 ? 3 : 1)
+    whale(
+      x + 7,
+      max(0.4, y * 0.86 + 1) - (stage === 21 ? max(0, 4 - 4 * (exit - 2.1) ** 2) : 0),
+      0.61,
+      1,
+      2,
+    )
+    if (right > 1987) reef(1989, 2020, -1, false)
+  }
+  c.restore()
+}
+function borrower(c: C, x: number, y: number, t: number, face: number) {
+  c.save()
+  c.translate(x, y)
+  c.scale(face, 1)
+  halo(c, 0, 0, 15, '#ff5a375c')
+  for (let i = 0; i < 10; i++)
+    line(c, `M-2 0Q-9 ${i - 5} -24 ${sin(t * 3 + i) * 6}`, '#c4938369', 0.27)
+  path(c, 'M-19 0Q-6 -12 6 -5Q-6 0 6 5Q-6 11 -19 0', '#100e23')
+  for (let i = 0; i < 8; i++)
+    for (const j of [-1, 1])
+      path(
+        c,
+        `M${i - 2} ${j * (2 + i * 0.39)}l${1 + sin(t + i)} ${-j * 2.3}l.3 ${j * 2.4}Z`,
+        '#ffdaa3',
+      )
+  dot(c, -4, -2, 1, '#fc4229')
+  c.restore()
+}
+
+// A glass siphonophore carries whole seas in its bells. The same amber
+// light as the pen float marks captive life inside each chamber.
+function aquarium(
+  c: C,
+  s: Float64Array,
+  t: number,
+  whale: (x: number, y: number, k: number, f?: number, v?: number) => void,
+) {
+  const phase = s[S.Witness],
+    clock = s[S.GazeTime],
+    stage = s[108]
+  const free = phase >= 3
+  c.save()
+  const night = c.createLinearGradient(1668, 0, 1790, 0)
+  night.addColorStop(0, '#11091d00')
+  night.addColorStop(0.4, '#1d1131d1')
+  night.addColorStop(1, '#230e2de5')
+  c.fillStyle = night
+  c.fillRect(1668, 19, 158, 82)
+  for (let i = 0; i < 150; i++)
+    dot(c, 1682 + noise(i) * 136, 20 + noise(i + 41) * 71, noise(i + 14) * 0.17, '#ffe7bf')
+  for (let i = 0; i < 13; i++) {
+    const a = 1684 + i * 10 + sin(i + t * 0.35) * 2,
+      b = 27 + noise(i + 85) * 52,
+      r = 3 + noise(i + 8) * 5
+    halo(c, a, b, r * 1.5, '#faa97955')
+    if (!free) {
+      wave(c, a, b, r, '#ffc68769', 0.13)
+      line(c, `M${a - r * 0.9} ${b}q0 ${-r * 0.8} ${r * 0.9} ${-r * 0.9}`, '#fff3c1a6', 0.19)
+    }
+    if (i % 2) ammonite(c, a, b + (free ? min(16, clock * 2) : 0), 0.97, t + i)
+    else if (i % 4 === 0) whale(a, b, 0.58, -1, 3)
+  }
+  c.save()
+  c.translate(1791 + (free ? min(50, clock * 7) : 0), 53)
+  for (let j = 0; j < 28; j++) {
+    const d = j - 14,
+      v = sin(t * 1.4 + j * 0.4) * 4
+    line(
+      c,
+      `M8 0 Q-12 ${d * 2.5} -33 ${d * 2.1 + v} T-78 ${d * 2.8 - v}`,
+      j % 3 ? '#f6a7853c' : '#ffe6c071',
+      0.14 + (j % 3) * 0.06,
+    )
+  }
+  for (let j = 0; j < 14; j++) {
+    const a = (j * tau) / 14 + 0.12 * sin(t * 0.54),
+      r = 30 + 3 * sin(j * 0.78 + t)
+    c.save()
+    c.rotate(a)
+    const g = c.createLinearGradient(0, 0, r, 0)
+    g.addColorStop(0, '#360f2d')
+    g.addColorStop(0.65, '#a8494eb9')
+    g.addColorStop(1, '#ffce9373')
+    path(c, `M0 -6Q${r * 0.7} -9 ${r} 0Q${r * 0.8} 9 0 5Z`, g)
+    line(c, `M0 -6Q${r * 0.7} -9 ${r} 0`, '#ffdb96a8', 0.2)
+    for (let k = 0; k < 9; k++) dot(c, 9 + k * 2, sin(k * 0.6 + t), 0.34, '#ffda8b')
+    c.restore()
+  }
+  halo(c, 0, 0, 21, '#ffd685bc')
+  dot(c, 0, 0, 12, '#511328')
+  for (let j = 0; j < 42; j++) {
+    const a = (j * tau) / 42
+    line(c, `M${cos(a) * 7} ${sin(a) * 7}l${cos(a) * 4} ${sin(a) * 4}`, '#ffa54f', 0.48)
+  }
+  dot(c, 0, 0, 7.7, '#ffdc88')
+  dot(c, -2, phase < 2 ? (s[S.GazeY] - 53) * 0.1 : 0, 5.1, '#150d27')
+  dot(c, -4, -2, 1.55, '#fffde1')
+  c.restore()
+  if (stage === 19 && phase < 2) {
+    const b = s[S.GazeY],
+      lock = clock >= 2.8,
+      cast = clock >= 4.2
+    c.save()
+    if (!lock) c.setLineDash([1.4, 1])
+    line(
+      c,
+      `M1786 53Q1778 ${b} 1768 ${b}H1705`,
+      cast ? '#cfffff99' : lock ? '#ff663a' : '#ffdfa1',
+      cast ? 9 : lock ? 0.62 : 0.2,
+    )
+    c.restore()
+    if (lock && !cast) wave(c, 1768, b, 1 + (4.2 - clock) * 6, '#fff2bc', 0.21)
+    if (phase === 1) {
+      const h = s[S.SeamY]
+      if (s[S.Exposed] > 0) {
+        halo(c, 1778, h, 13, '#b2ffff')
+        wave(c, 1778, h, 5, '#e1ffff', 0.44)
+        path(c, `M1773 ${h}l5 -4l3 4l-3 4Z`, '#e5ffff')
+      }
+    }
+  }
+  if (!free) {
+    glass(1790)
+    halo(c, 1740, 67, 13, '#ffe5908a')
+    whale(1740, 67, 0.73, -1, 2)
+    for (let j = 0; j < 8; j++) {
+      const d = j - 3.5
+      line(c, `M1740 59 Q${1740 + d * 4.5} 67 1740 75`, phase === 0 ? '#ffcc76' : '#99dfe955', 0.25)
+    }
+    if (phase > 0) wave(c, 1740, 67, (t * 7) % 14, '#afffff', 0.23)
+  } else {
+    for (let i = 0; i < 8; i++) {
+      const a = 1740 + min(105, clock * 12 + i * 3)
+      whale(a, 65 - i * 3 + sin(t + i) * 4, 0.64 + i * 0.055, 1, i === 0 ? 2 : 1)
+    }
+    for (let i = 0; i < 4; i++) wave(c, 1740, 67, clock * 13 - i * 4, '#ffeabb9f', 0.23)
+  }
+  c.restore()
+  function glass(a: number) {
+    for (let j = 0; j < 7; j++) line(c, `M${a + j * 0.7} 19v80`, '#b4ffff55', 0.2)
+  }
 }

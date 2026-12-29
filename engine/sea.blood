@@ -19,6 +19,7 @@ fn bed(x: f64) -> f64 {
     + 64.0*ease((x-329.0)/19.0)*ease((402.0-x)/21.0)
     + 38.0*ease((x-560.0)/21.0)*ease((645.0-x)/20.0)
     + 8.0*ease((x-558.0)/30.0) - 44.0*ease((x-643.0)/59.0)
+    + 24.0*ease((x-850.0)/40.0) + 43.0*ease((x-965.0)/48.0) - 67.0*ease((x-1870.0)/50.0)
 }
 
 // Flat ends on the wreck let a player entering high slide down its face.
@@ -39,7 +40,7 @@ pub fn floor_at(x: f64) -> f64 { bed(x) }
 pub fn reset(mut s: [f64]) { init(mut s) }
 fn init(mut s: [f64]) {
     let i: u64 = 0
-    while i < 160 {
+    while i < 192 {
         s[i] = 0.0
         i += 1
     }
@@ -85,8 +86,9 @@ fn hull(mut s: [f64], offset: f64, radius: f64) {
     let norm = length(slope, 1.0)
     contact(mut s, slope/norm, -1.0/norm, radius+(y-bed(x))/norm)
     contact(mut s, 1.0, 0.0, radius-x)
-    contact(mut s, -1.0, 0.0, x+radius-862.0)
+    contact(mut s, -1.0, 0.0, x+radius-1990.0)
     passage(mut s,x,y,radius)
+    if x > 840.0 { shoreHull(mut s,x,y,radius) }
     if s[9] < 1.0 && y-radius < 13.0*(1.0-s[9]) {
         contact(mut s, -1.0, 0.0, x+radius-33.0)
     }
@@ -189,6 +191,7 @@ pub fn step(mut s: [f64], ix: f64, iy: f64, boost: f64, stop: f64, ping: i32, ca
     s[11] = std.f64.clamp(s[11]+s[13]*dt,-2.0,12.4)
 
     let deep = ease((s[0]-304.0)/18.0)*s[111]*ease((704.0-s[0])/20.0)
+    + ease((s[0]-1020.0)/38.0)*ease((1895.0-s[0])/36.0)
     s[26] = deep
     if s[1] + 1.18*std.f64.sin(s[5]) < 0.59 {
         if s[6] < 0.986 { s[31] = 1.0 }
@@ -199,8 +202,10 @@ pub fn step(mut s: [f64], ix: f64, iy: f64, boost: f64, stop: f64, ping: i32, ca
             let stage = s[108]
             if s[0] < 310.0 { stage = std.f64.min(stage,4.0) }
             let seal = s[43]
+            let giant = s[178]
             let hunt = s[150]
             recover(mut s,stage)
+            s[178] = giant
             s[150] = hunt
             s[43] = seal
             s[31] = 2.0

@@ -81,9 +81,49 @@ export function sound(s: Float64Array) {
   function tick() {
     if (!a) return
     const dt = 1 / 120
+    const stage = s[108],
+      cue = s[112]
+    if (cue === 33 || (cue === 25 && s[S.Giant])) voice(152, 37, 3, 0.41, 0.17)
+    if (cue === 34) {
+      call(652, -6)
+      voice(730, 48, 2, 0.43, 0.3)
+    }
+    if (s[30] > 4 || cue === 24) {
+      voice(1040, 871, 0.43, 0.19)
+      voice(513, 450, 0.64, 0.11, 0.17)
+    }
+    if (stage === 13 && s[8] % 7 < dt) voice(132, 48, 4, 0.26, 0, false, 8)
+    if (stage === 14 && s[8] % 0.5 < dt) voice(280, 65, 1, 0.2, 0, true, 1024 - s[0])
+    if (stage === 15 && !s[S.SingerFree]) {
+      if (s[S.PassageTime] % 4 < dt) call(510, 1160 - s[0])
+      if ((s[S.PassageTime] + 2) % 4 < dt) call(511, 1160 - s[0])
+      if (s[S.FalseEcho] > 0 && s[16] >= s[S.FalseEcho] && s[16] < s[S.FalseEcho] + dt)
+        voice(313, 43, 2.45, 0.46)
+      if (s[S.TrueEcho] > 0 && s[16] >= s[S.TrueEcho] && s[16] < s[S.TrueEcho] + dt)
+        voice(820, 480, 0.36, 0.24)
+    }
+    if (stage === 16 && s[S.PassageTime] % 2 < dt) voice(77, 32, 1.6, 0.34)
+    if (stage === 17 && !s[S.GlassOpen] && s[S.PassageTime] % 3 < dt) call(421, -7)
+    if (cue === 20 || cue === 26 || cue === 27) voice(1600, 44, 1.22, 0.8, 0, true)
+    if (cue === 22) voice(103, 34, 3, 0.43, 0.75)
+    if (cue === 23 || cue === 24 || cue === 28 || cue === 30) voice(3100, 120, 1.6, 0.53, 0, true)
+    if (stage === 19 && s[S.Witness] < 2) {
+      if (s[S.GazeTime] >= 2.8 && s[S.GazeTime] < 2.8 + dt) voice(180, 1380, 1.4, 0.31)
+      if (s[S.GazeTime] >= 4.2 && s[S.GazeTime] < 4.2 + dt) voice(3600, 53, 0.98, 0.55, 0, true)
+    }
+    if (cue === 29) voice(1300, 411, 0.84, 0.31)
+    if (cue === 21 || cue === 25 || cue === 31 || cue === 32) {
+      call(337, 5)
+      voice(760, 311, 1.4, 0.23, 0.34, false, -6)
+      voice(254, 570, 1.86, 0.19, 0.62, false, 6)
+    }
     if (s[S.Time] % 0.1 < dt)
       rumble.gain.setTargetAtTime(
-        s[7] ? 0.06 : 0.28 + 0.026 * Math.hypot(s[2], s[3]) + Math.abs(s[35]) * 0.014,
+        s[S.CaptureTime] > 0 && s[S.CaptureTime] < 3
+          ? 0.008
+          : s[7]
+            ? 0.06
+            : 0.28 + 0.026 * Math.hypot(s[2], s[3]) + Math.abs(s[35]) * 0.014,
         a.currentTime,
         0.13,
       )
@@ -91,7 +131,8 @@ export function sound(s: Float64Array) {
       voice(164, 61, 2.6, 0.18)
       voice(322, 116, 2.3, 0.065, 0.31)
     }
-    if (s[S.Stage] >= 9 && s[S.CalfCall] >= 0 && s[S.CalfCall] < dt) call(652, s[S.CalfX] - s[0])
+    if (s[S.Stage] >= 9 && stage <= 12 && s[S.CalfCall] >= 0 && s[S.CalfCall] < dt)
+      call(652, s[S.CalfX] - s[0])
     if (s[S.Cue] === 8) {
       voice(3400, 150, 1.2, 0.89, 0, true)
       voice(900, 78, 0.47, 0.21)

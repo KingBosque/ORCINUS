@@ -4,14 +4,18 @@ import { pathToFileURL } from 'node:url'
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
-  await page.goto(pathToFileURL(resolve('build/ORCINUS.html')).href)
+  const chapter = process.argv[2]
+  await page.goto(
+    pathToFileURL(resolve('build/ORCINUS.html')).href +
+      (chapter ? '#scene=chapter' + Number(chapter) : ''),
+  )
   await page.click('#begin')
   for (const low of [false, true]) {
     if (low) {
       await page.keyboard.press('Escape')
       await page.check('#low')
       await page.click('#quit')
-      await page.click('#new')
+      await page.click(chapter ? '#begin' : '#new')
     }
     await page.keyboard.down('ArrowRight')
     await page.keyboard.down('Shift')

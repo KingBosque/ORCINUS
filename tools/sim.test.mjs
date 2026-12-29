@@ -127,7 +127,7 @@ test('a head-on strike drives a fish away with retained velocity', () => {
   assert.ok(s[48] > 78)
 })
 import { route } from './route.mjs'
-test('ordinary inputs can reach the homecoming from the pool', () => {
+test('ordinary inputs can reach the Far Shore from the pool', () => {
   const path = route(game())
   console.log('Journey seconds', path.length / 10)
 })
@@ -174,7 +174,7 @@ test('a hunter hit knocks the player back and leaves amber intact', () => {
 })
 test('all chapter resumes are navigable and retain unlocked passages', () => {
   const { s, go, resume, floor } = game()
-  for (let stage = 1; stage <= 12; stage++) {
+  for (let stage = 1; stage <= 21; stage++) {
     resume(stage)
     go(90)
     assert.equal(s[108], stage)
@@ -203,7 +203,7 @@ test('upper storm path skips the snare', () => {
 test('countercharge, spiral drive and seal-assisted ascent reach Homecoming', () => {
   const g = game()
   route(g, false, true)
-  assert.equal(g.s[108], 12)
+  assert.equal(g.s[108], 21)
   assert.equal(g.s[148], 1)
 })
 test('a wrong-side ping drives the spiral west and can be corrected', () => {
@@ -233,7 +233,7 @@ test('the reef resists a ping from below the spiral', () => {
 test('deep hunt and returning bluefin open a route to Homecoming', () => {
   const g = game()
   route(g, false, true, true)
-  assert.equal(g.s[108], 12)
+  assert.equal(g.s[108], 21)
 })
 test('unsupported pursuit sends the bluefin below the ambush lane', () => {
   const { s, go, resume } = game()
@@ -254,4 +254,83 @@ test('an upward charge alone cannot break the nursery shelf', () => {
   go(280, 0, -1, 1)
   assert.equal(s[154], 0)
   assert.ok(s[1] >= 84)
+})
+test('the second threshold changes breathing and the passage back restores it', () => {
+  const { s, resume, go } = game()
+  resume(14)
+  s[1] = 15
+  s[6] = 0.6
+  go(360)
+  assert.ok(s[6] < 0.58)
+  resume(15)
+  s[6] = 0.6
+  go(400)
+  assert.ok(s[6] > 0.99)
+  resume(20)
+  s[0] = 1915
+  s[1] = 10
+  go(360)
+  assert.ok(s[6] < 0.98)
+  assert.equal(s[108], 20)
+})
+test('the upper voice strikes back and only the lower one opens the way', () => {
+  const { s, resume, go } = game()
+  resume(15)
+  s[0] = 1149
+  s[1] = 36
+  go(1, 0, 0, 0, 0, undefined, false, true)
+  assert.equal(s[112], 20)
+  assert.equal(s[162], 0)
+  assert.ok(s[2] < -20)
+  go(310, 0, 0, 0, 1)
+  s[0] = 1159
+  s[1] = 72
+  go(1, 0, 0, 0, 0, undefined, false, true)
+  assert.equal(s[162], 1)
+  go(420, 0, 0, 0, 1)
+  assert.equal(s[164], 0)
+  go(1700, 1)
+  assert.equal(s[108], 16)
+})
+test('the bay resists an eastbound attack and opens on the return run', () => {
+  const { s, resume, go } = game()
+  resume(17)
+  s[1] = 56
+  go(900, 1, 0, 1)
+  assert.equal(s[165], 0)
+  assert.ok(s[0] < 1508 && s[167])
+  go(680, -1, 0, 1)
+  assert.equal(s[165], 1)
+})
+test('the migration can fail locally and a rescued whale doubles the reprieve', () => {
+  const { s, resume, go } = game()
+  for (const giant of [0, 1]) {
+    resume(18)
+    s[178] = giant
+    s[0] = 1542
+    go(1)
+    go(480, 0, 0, 0, 1, undefined, false, true)
+    assert.equal(s[168] < 1498, !!giant)
+    go(1200, 0, 0, 0, 1)
+    assert.equal(s[108], 18)
+    assert.equal(s[168], 0)
+    assert.equal(s[0], 1528)
+    assert.equal(s[178], giant)
+  }
+})
+test('staying in the gaze keeps the cage closed, and blind ramming fails', () => {
+  const { s, resume, go } = game()
+  resume(19)
+  s[0] = 1730
+  s[1] = 67
+  go(505, 0, 0, 0, 1)
+  assert.equal(s[170], 0)
+  assert.ok(s[2] < -20)
+  s[170] = 1
+  s[0] = 1773
+  s[1] = s[173]
+  s[2] = 13
+  go(1, 1, 0, 1)
+  assert.ok(s[2] < 0)
+  assert.equal(s[170], 1)
 })

@@ -1,4 +1,4 @@
-import { bearing, titles } from './story'
+import { bearing, titles, shoreCues } from './story'
 import { simulation, S, stick } from './sim'
 import { scene } from './scene'
 import { sound } from './audio'
@@ -28,10 +28,11 @@ async function start() {
   const options = new URLSearchParams(location.hash.slice(1))
   const modes = ['legacy', 'mesh', 'paint', 'hybrid'] as const
   const mode = modes.find((name) => name === options.get('look')) ?? 'hybrid'
-  const samples = { pool: 0, coast: 2, abyss: 5, other: 6 } as const
-  const sample = (['pool', 'coast', 'abyss', 'other'] as const).find(
-    (name) => name === options.get('scene'),
-  )
+  const samples: Record<string, number> = { pool: 0, coast: 2, abyss: 5, other: 6 }
+  titles.forEach((_, i) => {
+    samples['chapter' + i] = i
+  })
+  const sample = Object.keys(samples).find((name) => name === options.get('scene'))
   const [reef, sky, ...plates] = await Promise.all(
     [
       REEF,
@@ -44,6 +45,10 @@ async function start() {
     ].map(image),
   )
   const picker = el('benchmark') as HTMLSelectElement
+  const chapters = document.createElement('optgroup')
+  chapters.label = 'Chapter replay · separate progress'
+  titles.forEach((title, i) => chapters.append(new Option(title, 'chapter' + i)))
+  picker.append(chapters)
   picker.value = sample ?? ''
   picker.onchange = () => {
     if (picker.value) options.set('scene', picker.value)
@@ -80,6 +85,7 @@ async function start() {
     el('thumb').style.transform = ''
   }
   const key = 'orcinus.v2.passage'
+  let giant = false
   let bluefin = false
   let rescued = false
   let spiral = 0
@@ -95,14 +101,15 @@ async function start() {
   try {
     if (!sample) {
       spiral = Number(localStorage.getItem(key + '.spiral'))
+      giant = localStorage.getItem(key + '.giant') === '1'
       bluefin = localStorage.getItem(key + '.bluefin') === '1'
       rescued = localStorage.getItem(key + '.seal') === '1'
       const value = Number(localStorage.getItem(key))
-      if (Number.isInteger(value) && value > 0 && value <= 12) saved = value
+      if (Number.isInteger(value) && value > 0 && value < titles.length) saved = value
     }
   } catch {}
   function title() {
-    el('begin').textContent = sample ? 'Enter benchmark' : saved ? 'Continue' : 'Begin'
+    el('begin').textContent = sample ? 'Play selection' : saved ? 'Continue' : 'Begin'
     el('new').hidden = Boolean(sample) || !saved
   }
   function chapter() {
@@ -110,11 +117,34 @@ async function start() {
     announced = s[8]
     el('chapter').innerHTML =
       '<small>' +
-      ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'X', 'XI', 'CODA'][stage] +
+      [
+        'I',
+        'II',
+        'III',
+        'IV',
+        'V',
+        'VI',
+        'VII',
+        'VIII',
+        'IX',
+        'X',
+        'X',
+        'XI',
+        'XII',
+        'XIII',
+        'XIV',
+        'XV',
+        'XVI',
+        'XVII',
+        'XVIII',
+        'XIX',
+        'XX',
+        'CODA',
+      ][stage] +
       '</small>' +
       titles[stage]
     if (stage > saved) {
-      saved = Math.min(stage, 12)
+      saved = stage
       try {
         if (!sample) localStorage.setItem(key, String(saved))
       } catch {}
@@ -146,6 +176,7 @@ async function start() {
     gate = out = point > 0
     answered = point > 1
     world.resume(point)
+    if (point >= 13 && giant) s[S.Giant] = 20
     if (point >= 3 && bluefin) s[150] = 1
     if (point >= 7 && spiral) {
       s[S.SpiralX] = 582
@@ -182,9 +213,11 @@ async function start() {
     if (sample) return
     rescued = false
     bluefin = false
+    giant = false
     rememberSpiral(0)
     saved = 0
     try {
+      localStorage.removeItem(key + '.giant')
       localStorage.removeItem(key + '.bluefin')
       localStorage.removeItem(key + '.seal')
       localStorage.removeItem(key)
@@ -193,7 +226,7 @@ async function start() {
   }
   el('mute').onchange = el('sound').onclick = mute
   el('help').onclick = el('pause').onclick = el('resume').onclick = pause
-  el('restart').onclick = () => begin(Math.min(12, stage))
+  el('restart').onclick = () => begin(stage)
   el('quit').onclick = () => {
     playing = menu = false
     world.reset()
@@ -310,7 +343,16 @@ async function start() {
     if (s[S.Cue] === 6) message('The amber breaks', 2)
     if (s[S.Cue] === 7) message('The pod turns toward the rising light', 4)
     if (s[S.Cue] === 8) message('A little breath beside your own', 2.5)
-    if (s[S.Cue] === 9) message('Together again    ·    End of the passage', 8)
+    if (s[S.Cue] === 9) message('Together again   ·   Beyond the ice, a much larger voice', 5)
+    if (s[S.Cue] === 33) {
+      giant = true
+      try {
+        if (!sample) localStorage.setItem(key + '.giant', '1')
+      } catch {}
+    }
+    const notice = shoreCues[s[S.Cue]]
+    if (notice) message(notice, s[S.Cue] === 32 ? 11 : 3)
+    if (s[S.Cue] === 26 || (s[S.Cue] === 20 && s[S.SingerFree])) view.reset()
     view.events()
     audio.tick()
     if (s[S.Breath] === 2) {
@@ -348,15 +390,17 @@ async function start() {
         el('fill').style.background = s[6] < 0.23 ? '#ffaa78' : ''
         const time = s[8] - announced
         el('chapter').style.opacity = time < 3.4 || (stage === 12 && time < 8) ? '1' : '0'
-        const advice = (time % 10 > 5 || s[S.Hunt] === 1) && stage < 12 ? bearing(s) : ''
+        const advice = (time % 10 > 5 || s[S.Hunt] === 1) && stage < 21 ? bearing(s) : ''
         const text =
           s[6] < 0.15 && !s[S.Crossing]
             ? 'Rise for air'
-            : !checked('guide')
-              ? ''
-              : s[8] < until
-                ? hint
-                : advice
+            : stage === 21 && time < 10
+              ? 'The calf chooses the open sea.    ·    ORCINUS    ·    End'
+              : !checked('guide')
+                ? ''
+                : s[8] < until
+                  ? hint
+                  : advice
         el('hint').style.opacity = text ? '1' : '0'
         if (text && el('hint').textContent !== text) el('hint').textContent = text
       }
