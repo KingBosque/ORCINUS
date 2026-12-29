@@ -1,0 +1,316 @@
+namespace sea
+
+fn locks(mut s:[f64],x:f64,y:f64,r:f64) {
+    let stage = s[108]
+    if stage<=3.0 && s[249]==0.0 { contact(mut s,-1.0,0.0,x+r-231.0) }
+    if stage==8.0 && s[260]!=4.0 { contact(mut s,-1.0,0.0,x+r-696.0) }
+    if stage==14.0 && s[275]==0.0 { shelf(mut s,x,y,r,1038.0,1053.0,129.0,140.0) }
+    if stage==14.0 && s[274]==0.0 { shelf(mut s,x,y,r,1060.0,1081.0,106.0,111.0) }
+    if stage==15.0 && s[276]==0.0 { overhead(mut s,x,y,r,1216.0,1226.0,158.0) }
+    if stage==20.0 && s[280]<2.0 { contact(mut s,-1.0,0.0,x+r-1895.0) }
+}
+
+// 249 release age, 250 angle, 251 angular speed, 252 recoil, 253..254 load.
+// A suspended engine block carries the component of a blow along its arc.
+fn derrick(mut s:[f64],dt:f64) {
+    if s[249]>0.0 { s[249]+=dt
+        return }
+    let u = std.f64.cos(s[250])
+    let v = std.f64.sin(s[250])
+    s[253] = 187.0+20.0*v
+    s[254] = 88.0+20.0*u
+    let dx = s[253]-s[0]
+    let dy = s[254]-s[1]
+    let d = length(dx,dy)
+    s[252] -= dt
+    if s[252]<=0.0 {
+        let push:f64 = 0.0
+        if d<5.0 && dx*s[2]+dy*s[3]>3.0*d { push = s[2]*u-s[3]*v }
+        if s[181]==0.0 && length(s[253]-s[182],s[254]-s[183])<9.0 {
+            push = 13.0
+            if s[182]>s[253] { push = -13.0 }
+        }
+        if std.f64.abs(push)>2.0 {
+            s[251]+=push*0.051
+            s[252]=0.55
+            s[2]*= -0.36
+            s[29]=std.f64.abs(push)
+            s[112]=53.0
+        }
+    }
+    s[251]-=dt*(0.62*v+0.19*s[251])
+    s[250]+=dt*s[251]
+    if s[250] < -0.96 { s[250] = -0.96
+        s[251] *= -0.84 }
+    if s[250] > 0.72 {
+        s[249]=dt
+        s[112]=54.0
+        s[29]=18.0
+    }
+}
+
+// 260 patrol, sight, charge, stranded or retreat. 261..264 head and vector,
+// 265 phase clock, 266..267 committed target, 268 lost attacks, 269 lure.
+fn jaw(mut s:[f64],dt:f64) {
+    let x=s[0]
+    let y=s[1]
+    if s[261]==0.0 { s[261]=682.0
+        s[262]=120.0 }
+    s[265]+=dt
+    let age=s[265]
+    let phase=s[260]
+    let dx=x-s[261]
+    let dy=y-s[262]
+    let d=length(dx,dy)
+    if phase==4.0 { s[261]+=dt*16.0
+        return }
+    if phase==0.0 {
+        let tx = 679.0+6.0*std.f64.sin(s[8]*0.7)
+        let ty = 119.0+7.0*std.f64.cos(s[8]*0.84)
+        if y>96.0 { ty=std.f64.clamp(y,106.0,130.0) }
+        s[261]+=dt*std.f64.clamp(tx-s[261],-9.0,9.0)
+        s[262]+=dt*std.f64.clamp(ty-s[262],-6.0,6.0)
+        if age>1.0 && x>627.0 && y>98.0 && (s[20]==0.0 || d<19.0 || (d<32.0 && length(s[2],s[3])>9.0)) {
+            s[260]=1.0
+            s[265]=0.0
+            s[269]=0.0
+            if s[236]>0.0 && s[20]==0.0 { s[269]=1.0 }
+            s[266]=x
+            s[267]=y
+            s[112]=55.0
+        }
+    } else if phase==1.0 {
+        // On repeat attacks it leads a moving target. The pale school holds its attention.
+        if age<0.8 && s[269]==0.0 {
+            s[266]=x+std.f64.min(s[268],2.0)*s[2]*0.32
+            s[267]=y+std.f64.min(s[268],2.0)*s[3]*0.32
+        }
+        if age>1.52 {
+            let ax=s[266]-s[261]
+            let ay=s[267]-s[262]
+            let k=27.0/std.f64.max(0.1,length(ax,ay))
+            s[263]=ax*k
+            s[264]=ay*k
+            s[260]=2.0
+            s[265]=0.0
+        }
+    } else if phase==2.0 {
+        s[261]+=s[263]*dt
+        s[262]+=s[264]*dt
+        if d<4.4 {
+            s[2]=s[263]*0.77
+            s[3]=s[264]*0.77
+            s[29]=19.0
+            s[112]=56.0
+            s[260]=0.0
+            s[265]=0.0
+            s[268]+=1.0
+        } else if age>1.95 || s[261]<636.0 || s[261]>688.0 || s[262]<100.0 || s[262]>136.0 || (s[181]==0.0 && length(s[182]-s[261],s[183]-s[262])<11.0) {
+            s[260]=3.0
+            s[265]=0.0
+            s[112]=57.0
+        }
+    } else {
+        let flank = s[261]+7.0
+        if s[263]>0.0 { flank=s[261]-7.0 }
+        let fx=flank-x
+        let fy=s[262]-y
+        let dist=length(fx,fy)
+        let blow = dist<5.0 && fx*s[2]+fy*s[3]>8.0*dist
+        if blow || (s[181]==0.0 && length(s[182]-flank,s[183]-s[262])<9.0) {
+            s[260]=4.0
+            s[265]=0.0
+            s[29]=18.0
+            s[112]=58.0
+            s[2]*= -0.34
+        } else if age>5.2+2.8*s[269] {
+            s[260]=0.0
+            s[265]=0.0
+            s[268]+=1.0
+        }
+    }
+}
+
+// Red tide floods the return gallery. Hide in the lower sump or ride
+// the ebb into the white chimney, where an upstroke splits the crust.
+fn caldera(mut s:[f64],dt:f64) {
+    let x=s[0]
+    let y=s[1]
+    if s[178]>0.0 && s[20]==0.0 && length(x-1045.0,y-129.0)<19.0 && s[275]==0.0 { s[275]=1.0
+        s[112]=66.0 }
+    s[273]=std.f64.sin(s[8]*0.81)
+    if y>140.0 && y<173.0 && x>1008.0 && x<1052.0 {
+        s[2]+=dt*(29.0*s[273]-11.0)
+    }
+    if s[274]>0.0 { s[274]+=dt }
+    else if x>1060.0 && x<1081.0 && y>111.0 && y<116.0 && s[3] < -13.0 {
+        s[274]=dt
+        s[112]=59.0
+        s[29]=18.0
+    }
+}
+
+fn strata(mut s:[f64],dt:f64) {
+    if s[108]==3.0 { derrick(mut s,dt) }
+    if s[108]==8.0 { jaw(mut s,dt) }
+    if s[108]==14.0 { caldera(mut s,dt) }
+    if s[108]==20.0 { lastDive(mut s,dt) }
+}
+
+// A blind ribbon hunts disturbances in the middle gallery. Its landing
+// point freezes before impact. A tail strike drives it back into the rock.
+fn ribbon(mut s:[f64],dt:f64) {
+    let x=s[0]
+    let y=s[1]
+    if s[290]==0.0 { s[290]=1855.0
+        s[291]=141.0 }
+    s[292]-=dt
+    if s[292]<=0.0 {
+        s[290]+=dt*(1855.0+13.0*std.f64.sin(s[8])-s[290])
+        s[291]+=dt*(141.0-s[291])
+        if x>1821.0 && x<1880.0 && y>115.0 && y<145.0 && (length(s[2],s[3])>8.0 || s[20]==0.0 || s[16]==0.0) {
+            s[292]=5.0
+            s[293]=x
+            s[294]=y
+            s[112]=60.0
+        }
+    } else if s[292]<4.15 && s[292]>2.5 {
+        let dx=s[293]-s[290]
+        let dy=s[294]-s[291]
+        let k=dt*31.0/std.f64.max(1.0,length(dx,dy))
+        s[290]+=k*dx
+        s[291]+=k*dy
+        if s[181]==0.0 && length(s[182]-s[290],s[183]-s[291])<12.0 {
+            s[292]=2.4
+            s[112]=49.0
+        } else if length(x-s[290],y-s[291])<4.6 {
+            s[2]=18.0
+            s[3]=4.0
+            s[292]=2.4
+            s[112]=61.0
+            s[29]=16.0
+        }
+    } else if s[292]<=2.5 { s[291]+=dt*3.0*(141.0-s[291]) }
+}
+
+// Record the safe line the parent actually swam. At a split the calf
+// remembers corners, stops at separation and answers a nearby recall.
+// 280 reunion state, 281..282 calf, 283..284 ring head/count,
+// 285..286 last sample, 287 waiting. 300..499 hold 100 point pairs.
+fn lastDive(mut s:[f64],dt:f64) {
+    let x=s[0]
+    let y=s[1]
+    if s[280]==2.0 { return }
+    ribbon(mut s,dt)
+    if s[280]==0.0 {
+        s[281]=1827.0+2.5*std.f64.sin(s[8])
+        s[282]=181.0+std.f64.sin(s[8]*1.5)
+        if s[20]==0.0 && length(x-s[281],y-s[282])<10.0 {
+            s[280]=1.0
+            s[285]=x
+            s[286]=y
+            s[112]=62.0
+        }
+        return
+    }
+    let gap=length(x-s[281],y-s[282])
+    if (gap>32.0 || s[284]>=96.0) && s[287]==0.0 { s[287]=1.0
+        s[112]=63.0 }
+    if s[287]>0.0 && gap<9.0 && s[20]==0.0 {
+        // Discard the excursion the calf did not follow on separation.
+        s[284]=0.0
+        s[285]=x
+        s[286]=y
+        s[287]=0.0
+        s[112]=64.0 }
+    if s[287]==0.0 && length(x-s[285],y-s[286])>1.5 && s[284]<100.0 {
+        let n=s[283]+s[284]
+        if n>=100.0 { n-=100.0 }
+        let j:u64=300+2*n.to_u64()
+        s[j]=x
+        s[j+1]=y
+        s[285]=x
+        s[286]=y
+        s[284]+=1.0
+    }
+    if s[284]>2.0 && s[287]==0.0 {
+        let i:u64=300+2*s[283].to_u64()
+        let dx=s[i]-s[281]
+        let dy=s[i+1]-s[282]
+        let d=length(dx,dy)
+        s[288]=std.f64.atan2(dy,std.f64.abs(dx))
+        if std.f64.abs(dx)>0.04 { s[289]=1.0
+            if dx<0.0 { s[289]= -1.0 } }
+        let speed:f64 = 10.5
+        if s[20]<3.2 || s[237]>0.0 { speed=14.0 }
+        s[281]+=dt*speed*dx/std.f64.max(d,0.14)
+        s[282]+=dt*speed*dy/std.f64.max(d,0.14)
+        if d<0.22 {
+            s[283]+=1.0
+            if s[283]>=100.0 { s[283]=0.0 }
+            s[284]-=1.0
+        }
+    }
+    if gap<7.0 && s[284]>6.0 {
+        s[284]=0.0
+        s[285]=x
+        s[286]=y
+    }
+    if s[281]>1873.0 && s[282]<42.0 && x>1873.0 && y<42.0 {
+        s[280]=2.0
+        s[112]=65.0
+    }
+}
+
+// The Borrower follows the last loud position in two dimensions.
+// A call inside the shell keeps ringing after the player has moved on.
+fn borrow(mut s:[f64],dt:f64) {
+    if s[276]>0.0 { s[276]+=dt
+        return }
+    let x=s[0]
+    let y=s[1]
+    if s[20]==0.0 && length(x-1204.0,y-100.0)<8.0 {
+        s[278]=9.0
+        s[112]=67.0
+    }
+    if length(s[2],s[3])>7.0 || s[20]==0.0 {
+        s[164]=2.6
+        s[270]=x
+        s[271]=y
+    }
+    if s[278]>0.0 {
+        s[278]-=dt
+        s[164]=2.0
+        s[270]=1204.0
+        s[271]=100.0
+    }
+    s[164]=std.f64.max(0.0,s[164]-dt)
+    if s[181]==0.0 && std.f64.abs(s[182]-s[166])<12.0 && (s[277]==0.0 || std.f64.abs(s[183]-s[277])<9.0) {
+        s[166]-=24.0
+        s[164]=0.0
+        s[112]=43.0
+    }
+    let dx=s[270]-s[166]
+    let dy=s[271]-s[277]
+    if s[164]>0.0 {
+        let k=dt*12.8/std.f64.max(length(dx,dy),0.4)
+        s[166]+=dx*k
+        s[277]+=dy*k
+        if length(x-s[166],y-s[277])<4.0 {
+            s[166]=1115.0
+            s[277]=76.0
+            s[164]=0.0
+            s[278]=0.0
+            s[0]=1148.0
+            s[1]=70.0
+            s[2]= -12.0
+            s[3]= -13.0
+            s[29]=19.0
+            s[112]=20.0
+        } else if s[278]>0.0 && length(dx,dy)<3.0 {
+            s[276]=dt
+            s[112]=68.0
+            s[29]=12.0
+        }
+    } else { s[166]=std.f64.max(1110.0,s[166]-dt*4.0) }
+}

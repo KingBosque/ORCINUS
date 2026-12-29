@@ -17,7 +17,10 @@ const { simulation } = await import(
 const actions = route(simulation(readFileSync('build/sea.wasm')), false, true, true, true)
 const browser = await chromium.launch()
 try {
-  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  const p = await browser.newPage({
+    viewport: { width: 1280, height: 720 },
+    deviceScaleFactor: process.argv.includes('--compact') ? 0.5 : 1,
+  })
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (e) => {
@@ -53,15 +56,20 @@ try {
   const shot = (name) =>
     process.argv.includes('--check') ||
     ![
-      'holdfast',
-      'pale',
-      'lesson',
-      'netreef',
-      'flue',
-      'refuge',
-      'undertow',
-      'mirror',
-      'coral',
+      'load',
+      'swing',
+      'lair',
+      'dodge',
+      'gill',
+      'cinder',
+      'decoy',
+      'shell',
+      'tideway',
+      'geyser',
+      'found',
+      'trail',
+      'ribbon',
+      'together',
     ].includes(name)
       ? undefined
       : p.screenshot({ path: 'docs/' + name + '.jpg', quality: 89 })
@@ -73,8 +81,11 @@ try {
     await p.locator('#resume').evaluate((b) => b.click())
   }
   await p.evaluate(() => document.querySelector('#begin').click())
+  const batch = []
   for (const [keys, name] of actions) {
-    await p.evaluate((k) => window.run(k), keys)
+    batch.push(keys)
+    if (!name && batch.length < 12) continue
+    await p.evaluate((list) => list.forEach((k) => window.run(k)), batch.splice(0))
     if (name) {
       await p.waitForTimeout(120)
       await shot(name)

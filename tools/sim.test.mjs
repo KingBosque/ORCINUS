@@ -190,6 +190,7 @@ test('breathing resumes on the living side of the ice passage', () => {
   s[6] = 0.25
   go(610)
   assert.equal(s[6], 1)
+  s[260] = 4 // migration mouth freed
   s[0] = 711
   s[1] = 14
   go(600)
@@ -290,8 +291,8 @@ test('the upper voice strikes back and only the lower one opens the way', () => 
   assert.equal(s[162], 1)
   go(420, 0, 0, 0, 1)
   assert.equal(s[164], 0)
-  go(140, 0, 1) // take the quiet lower arch
-  go(1700, 1)
+  go(1860, 0, 1) // slip under the teeth at cruising speed
+  go(1800, 1)
   assert.equal(s[108], 16)
 })
 test('the bay resists an eastbound attack and opens on the return run', () => {
@@ -439,7 +440,7 @@ test('deep route through four hunts, undertow and reflected call', () => {
 })
 test('the new ledges stop both returning pulses and the swimming body', () => {
   const g = game()
-  assert.equal(g.ledges.length, 14)
+  assert.equal(g.ledges.length, 23)
   for (const [a, b, top, h] of g.ledges) {
     assert.ok(b > a && h > 0)
     assert.ok(g.floor((a + b) / 2) > top + h, 'floor clearance ' + a)
@@ -520,4 +521,125 @@ test('an armored charge into the submerged spine exposes the spiral', () => {
   go(30)
   assert.equal(s[118], 4)
   assert.equal(s[144], 499)
+})
+test('only a hard tangential blow carries the block into the catch', () => {
+  for (const speed of [5, 16]) {
+    const { resume, s, go } = game()
+    resume(3)
+    s[0] = 182.5
+    s[1] = 108
+    s[2] = speed
+    go(1, 1, 0, 1)
+    assert.equal(s[112], 53)
+    go(220, -1, 0, 0, 1)
+    assert.equal(s[249] > 0, speed === 16)
+  }
+})
+test('the migration predator learns to lead, but a pale decoy holds its aim', () => {
+  for (const decoy of [0, 1]) {
+    const { resume, s, go } = game()
+    resume(8)
+    s[0] = 641
+    s[1] = 119
+    s[268] = 2
+    s[236] = decoy
+    s[265] = 3
+    go(1, 0, 0, 0, 0, undefined, false, true)
+    assert.equal(s[260], 1)
+    go(66, 0, -1, 1)
+    assert.ok(decoy ? s[267] === 119 : s[267] < s[1] - 4)
+    go(140)
+    assert.equal(s[260], 2)
+  }
+})
+test('a missed flank window recovers and the next pass can knock the orca away', () => {
+  const { resume, s, go } = game()
+  resume(8)
+  s[0] = 644
+  s[1] = 120
+  s[260] = 3
+  s[261] = 670
+  s[262] = 120
+  s[265] = 5.2
+  go(2)
+  assert.equal(s[260], 0)
+  assert.equal(s[268], 1)
+  go(160, 0, 0, 0, 1)
+  go(1, 0, 0, 0, 1, undefined, false, true)
+  let hit = false
+  go(390, 0, 0, 0, 1, () => {
+    if (s[112] === 56) hit = true
+  })
+  assert.ok(hit)
+  assert.equal(s[108], 8)
+})
+test('the giant opens a shortcut but the white crust still needs an upward surge', () => {
+  for (const helped of [0, 1]) {
+    const { resume, s, go } = game()
+    resume(14)
+    s[178] = helped
+    s[0] = 1044
+    s[1] = 120
+    go(1, 0, 0, 0, 1, undefined, false, true)
+    assert.equal(s[275], helped)
+    s[0] = 1071
+    s[1] = 115
+    go(25, 0, 0, 0, 1)
+    assert.equal(s[274], 0)
+    s[1] = 154
+    go(360, 0, -1, 1)
+    assert.ok(s[274] > 0)
+  }
+})
+test('the shell punishes waiting in the path of your own decoy', () => {
+  const { resume, s, go } = game()
+  resume(15)
+  s[0] = 1204
+  s[1] = 100
+  s[162] = 1
+  s[166] = 1164
+  s[277] = 100
+  go(1, 0, 0, 0, 1, undefined, false, true)
+  assert.ok(s[278] > 0)
+  let caught = false
+  go(460, 0, 0, 0, 1, () => {
+    if (s[112] === 20) caught = true
+  })
+  assert.ok(caught)
+  assert.equal(s[276], 0)
+  assert.equal(s[278], 0)
+})
+test('separation stops the calf, distant calling fails, nearby recall works', () => {
+  const { resume, s, go } = game()
+  resume(20)
+  s[0] = 1827
+  s[1] = 181
+  go(1, 0, 0, 0, 1, undefined, false, true)
+  assert.equal(s[280], 1)
+  s[0] = 1879
+  go(300, 0, 0, 0, 1)
+  assert.equal(s[287], 1)
+  const cx = s[281]
+  go(1, 0, 0, 0, 1, undefined, false, true)
+  assert.equal(s[287], 1)
+  assert.equal(s[281], cx)
+  go(300, 0, 0, 0, 1)
+  s[0] = 1830
+  go(1, 0, 0, 0, 1, undefined, false, true)
+  assert.equal(s[287], 0)
+})
+test('quiet water conceals the orca from the ribbon, a ping betrays it', () => {
+  const { resume, s, go } = game()
+  resume(20)
+  s[0] = 1850
+  s[1] = 130
+  go(180, 0, 0, 0, 1)
+  assert.ok(s[292] <= 0)
+  go(1, 0, 0, 0, 1, undefined, true)
+  assert.equal(s[112], 60)
+  let hit = false
+  go(240, 0, 0, 0, 1, () => {
+    if (s[112] === 61) hit = true
+  })
+  assert.ok(hit)
 })

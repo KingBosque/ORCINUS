@@ -586,6 +586,7 @@ export function landmarks(
   if (right > 682 && left < 850 && stage <= 12) iceShelf(c, s, left, right, t, orca)
   coves(c, world, left, right, t, orca)
   huntingWater(c, s, t, orca)
+  underworld(c, s, t, orca)
   if (left < 33 && age < 3) {
     wave(c, 15, 16, age * 6, '#ffebac9c')
     halo(c, 15, 13, 4, '#ffe7ab63')
@@ -976,6 +977,8 @@ function coves(c: C, { s, ledges }: World, left: number, right: number, t: numbe
   c.save()
   for (const [a, b, y, h] of [
     ...ledges,
+    ...(s[108] === 14 && !s[274] ? [[1060, 1081, 106, 5]] : []),
+    ...(s[108] === 14 && !s[275] ? [[1038, 1053, 129, 11]] : []),
     [168, 201, 10, 22],
     [207, 224, 32, 6],
     [258, 294, 24, 10],
@@ -1117,7 +1120,8 @@ function coves(c: C, { s, ledges }: World, left: number, right: number, t: numbe
   if (s[108] === 2 && s[127]) {
     c.save()
     c.translate(s[133], s[134])
-    c.scale(s[127] === 2 ? -1 : Math.sign(cos(s[8] * 1.4)), 1)
+    c.scale(s[127] === 2 ? (s[256] > 0 ? 1 : -1) : Math.sign(cos(s[8] * 1.4)), 1)
+    if (s[255] > 0) wave(c, 0, 0, 2, '#ffb959', 0.13)
     halo(c, 0, 0, 3.2, '#ffbc6587')
     path(c, 'M1.3 0Q.42 -.73 -1 0Q.3 .65 1.3 0', '#e76444')
     path(c, 'M1.3 0Q.8 .03 .64 -.25L.88 .19Z', '#21504b')
@@ -1349,7 +1353,7 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
     g.addColorStop(0, '#487688')
     g.addColorStop(0.12, '#20354d')
     g.addColorStop(1, '#070d23')
-    path(c, `M0 100V3Q0 0 3 0H${w - 3}Q${w} 0 ${w} 3 V100Z`, g)
+    path(c, `M0 190V3Q0 0 3 0H${w - 3}Q${w} 0 ${w} 3 V190Z`, g)
     for (let i = 0; i < w; i += 1.6) {
       const j = noise(i + a)
       path(c, `M${i} 2l.5 -2l1 1l-.5 ${9 + j * 26}Z`, j > 0.4 ? '#899fd025' : '#03092454')
@@ -1414,8 +1418,36 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
     dot(c, 919, 36, 0.83, '#1a2633')
   }
   if (right > 1010 && left < 1110) {
+    // Hydrothermal stacks behind the return gallery. Mineral seams along the
+    // chimney pick out the solid side of the rising current.
+    if (y > 74) {
+      c.save()
+      c.globalAlpha = sat((y - 74) / 30)
+      for (let i = 0; i < 22; i++) {
+        const a = 982 + i * 4.7,
+          b = 108 + noise(i * 17) * 72,
+          w = 2 + noise(i + 6) * 4
+        const hue = i % 3 === 0 ? '#ee6229' : '#5ef7e0'
+        halo(c, a, b, w * 4, hue + '32')
+        path(c, `M${a - w} 222L${a - w * 0.3} ${b}h${w * 0.6}L${a + w} 222Z`, '#09142880')
+        for (let j = 0; j < 8; j++) {
+          const v = (t * (1 + noise(i)) + j * 2) % 17
+          halo(c, a + sin(t + i + v * 0.48) * v * 0.2, b - v, 1 + v * 0.45, hue + '22')
+        }
+      }
+      if (s[275]) {
+        c.globalAlpha *= 0.56
+        giant(c, 1025 + sin(t * 0.45) * 14, 120 + sin(t) * 3, 1.23, t)
+      }
+      c.restore()
+    }
     reef(1036, 1060, 69, true)
     reef(1081, 1099, 52, false)
+    for (let j = 0; j < 21; j++) {
+      const h = 67 + j * 6.3
+      line(c, `M1081 ${h}l6 -4 5 1 7 -3`, '#78a8bf45', 0.26)
+      halo(c, 1081, h, 3.2, '#72fddb39')
+    }
     for (const a of [1024, 1070]) {
       const red = a === 1024
       const h = red ? 1 + 0.76 * sin(t * 1.5) : 1
@@ -1439,10 +1471,11 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
   if (right > 1060 && left < 1880) {
     const a = max(1060, left),
       b = min(1880, right)
-    const tint = c.createLinearGradient(0, 18, 0, 95)
+    const tint = c.createLinearGradient(0, 18, 0, 155)
     tint.addColorStop(0, '#16092a91')
-    tint.addColorStop(0.65, '#06153529')
-    tint.addColorStop(1, '#e6ac7a74')
+    tint.addColorStop(0.36, '#06153529')
+    tint.addColorStop(0.55, '#e6ac7a74')
+    tint.addColorStop(1, '#a5616100')
     c.fillStyle = tint
     c.save()
     c.beginPath()
@@ -1453,7 +1486,7 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
     c.clip()
     for (let i = a; i < b; i += 2) {
       c.globalAlpha = sat((i - 1060) / 24) * sat((1880 - i) / 24)
-      c.fillRect(i, 19, 2.03, 105)
+      c.fillRect(i, 19, 2.03, 140)
     }
     c.restore()
     c.fillStyle = '#071427'
@@ -1477,6 +1510,30 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
       const a = 1114 + i * 6
       line(c, `M${a} 93q${i % 2 ? 14 : -14} -16 2 ${-20 - noise(i) * 13}`, '#c0dee437', 1.4)
     }
+    if (stage === 15) {
+      const h = 158 - min(1, s[276]) * 139
+      for (let i = 0; i < 6; i++) {
+        const a = 1216 + 2 * i
+        const tip = h + sin(i * 4 + t)
+        path(
+          c,
+          `M${a - 1} 19Q${a - 5} ${tip * 0.65} ${a} ${tip}Q${a + 1.7} ${tip - 3} ${a + 2} 19Z`,
+          i % 2 ? '#674459' : '#372237',
+        )
+        line(c, `M${a} 19Q${a - 2} ${tip * 0.74} ${a} ${tip - 2}`, '#ffc19688', 0.24)
+        dot(c, a, tip - 2, 0.38, '#ffbb87')
+      }
+      if (!s[276]) {
+        halo(c, 1204, 100, 12, '#ffcb6791')
+        for (let i = 0; i < 16; i++) {
+          const angle = i * 0.34
+          const r = 8 - i * 0.32
+          wave(c, 1204 + r * cos(angle), 100 + r * sin(angle), 1.1 + i * 0.052, '#ffcf91aa', 0.19)
+        }
+        if (s[278] > 0)
+          for (let i = 0; i < 4; i++) wave(c, 1204, 100, (t * 10 + i * 5) % 20, '#ffdfac', 0.15)
+      }
+    }
     if (!s[S.SingerFree]) {
       glass(1192)
       for (const b of [36, 72]) {
@@ -1489,8 +1546,10 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
         if (echo) wave(c, 1160, b, elapsed * 10, b === 36 ? '#ff8e56' : '#87ffff', 0.26)
       }
     } else if (stage === 15) {
-      whale(x + 7, 65 + sin(t) * 3, 0.86, 1, 3)
-      borrower(c, s[S.Pursuer], y, t, 1)
+      if (!s[276]) {
+        whale(1204, 100, 0.78, -1, 3)
+        borrower(c, s[S.Pursuer], s[277], t, s[270] < s[166] ? -1 : 1)
+      } else whale(x + 8, y - 3, 0.8, 1, 3)
     }
   }
   if (right > 1230 && left < 1410) {
@@ -1576,7 +1635,7 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
     }
   }
   if (right > 1660 && left < 1840) aquarium(c, s, t, world.floor, whale)
-  if (right > 1800 && stage >= 20) {
+  if (right > 1800 && (stage === 21 || s[280] === 2)) {
     const exit = s[S.PassageTime]
     for (let i = 0; i < 5; i++) {
       const a = 1827 + ((exit * 6 + i * 17) % 88)
@@ -1628,10 +1687,11 @@ function aquarium(
     stage = s[108]
   const free = phase >= 3
   c.save()
-  const night = c.createLinearGradient(1668, 0, 1790, 0)
+  const night = c.createLinearGradient(1668, 0, 1826, 0)
   night.addColorStop(0, '#11091d00')
   night.addColorStop(0.4, '#1d1131d1')
-  night.addColorStop(1, '#230e2de5')
+  night.addColorStop(0.78, '#230e2de5')
+  night.addColorStop(1, '#230e2d00')
   c.fillStyle = night
   c.beginPath()
   c.moveTo(1668, 19)
@@ -2011,4 +2071,212 @@ function screw(c: C, t: number) {
       c.restore()
     }
   }
+}
+
+// All cues originate in world space. Long-range returns give bearing without
+// revealing a route through the rock.
+function underworld(c: C, s: Float64Array, t: number, orca: OrcaDraw) {
+  const stage = s[108],
+    x = s[0],
+    y = s[1]
+  function returnSong(a: number, b: number, hue: string) {
+    const d = Math.hypot(a - x, b - y)
+    const q = s[16] < 2.5 ? s[16] : t % 5
+    if (q > 2.4) return
+    const angle = Math.atan2(b - y, a - x)
+    c.save()
+    c.translate(x, y)
+    c.rotate(angle)
+    for (let j = 0; j < 3; j++) {
+      const r = 6 + j * 1.3 - q
+      c.strokeStyle = hue
+      c.globalAlpha = sat(2.4 - q)
+      c.beginPath()
+      c.arc(0, 0, r, -0.18, 0.18)
+      c.lineWidth = 0.15
+      if (d > 10) c.stroke()
+      wave(c, d, 0, q * 7 - j, hue, 0.09)
+    }
+    c.restore()
+  }
+  c.save()
+  if (stage === 3) {
+    const age = s[249]
+    if (age < 5) {
+      const bx = s[253] + min(age, 1) * 6,
+        by = s[254] + age * age * 5
+      c.save()
+      c.globalAlpha = sat(4 - age)
+      if (!age && x > 133) returnSong(bx, by, '#ffc78b')
+      // Riveted wreck, starboard trip lever and loaded double chain.
+      line(c, 'M201 101 L212 86 V57 L231 38 V-3M231 38V51', '#302831', 0.71)
+      line(c, 'M201 101 L212 86 V57 L231 38 V-3M231 38V51', '#cf8954', 0.13)
+      for (let i = 0; i < 10; i++) line(c, `M231 ${i * 4}l-3 -3v6Z`, '#bd845f', 0.22)
+      for (let j = 0; j < 2; j++) {
+        const a = 185 + 4 * j
+        line(c, `M${a} 87 L${bx - 2 + 4 * j} ${by}`, '#14212a', 0.55)
+        for (let i = 0; i < 21; i++) {
+          const q = i / 21
+          wave(c, a + (bx - 187) * q, 87 + (by - 87) * q, 0.31, '#c9b893', 0.095)
+        }
+      }
+      path(c, 'M201 97h7l-1 9h-6Z', '#773d35')
+      for (let i = 0; i < 3; i++) line(c, `M202 ${98 + i * 2.6}l4 1.4`, '#ffb45f', 0.57)
+      halo(c, 202, 102, 5, '#ff82485c')
+      c.translate(bx, by)
+      c.rotate(-s[250])
+      const g = c.createLinearGradient(0, -3, 0, 3)
+      g.addColorStop(0, '#ce9b6f')
+      g.addColorStop(0.4, '#743f38')
+      g.addColorStop(1, '#211e29')
+      path(c, 'M-3 -2.7H3L4 1.6L3 2.4H-3L-4 1.6Z', g)
+      for (let j = -2; j <= 2; j += 2) {
+        dot(c, j, 0, 0.85, '#201c24')
+        wave(c, j, 0, 0.85, '#e5b877', 0.15)
+        line(c, `M${j - 0.5} -2.3h1`, '#ffca75', 0.25)
+      }
+      c.restore()
+    }
+    if (age > 0 && age < 4)
+      for (let i = 0; i < 44; i++)
+        dot(c, 201 + sin(i) * age * 4, 101 - age * (5 + noise(i) * 7), noise(i) * 0.24, '#daede89e')
+  }
+  if (stage === 8) {
+    const phase = s[260],
+      age = s[265]
+    if (phase !== 4 || age < 4) {
+      if (phase !== 4 && y < 97) returnSong(663, 119, '#ffad88')
+      // The same long whiskers that seal the passage trail the animal on release.
+      c.save()
+      c.globalAlpha = phase === 4 ? sat(1 - age * 0.6) : 1
+      for (let j = 0; j < 13; j++) {
+        const a = 696 + sin(j * 17 + t) * 1.7
+        line(
+          c,
+          `M${a} 5 Q${a - 5 + sin(t + j) * 8} 55 695 90T${s[261] + 19} ${s[262]}`,
+          j % 2 ? '#63293bd4' : '#ff98709e',
+          0.31,
+        )
+        for (let k = 0; k < 10; k++) dot(c, a, 10 + ((k * 10 + j + t * 4) % 87), 0.15, '#ffd19ac2')
+      }
+      c.restore()
+      if (phase === 1) {
+        const a = s[266],
+          b = s[267]
+        line(c, `M${s[261]} ${s[262]}L${a} ${b}`, '#ff7c6b88', 0.095)
+        wave(c, a, b, 7 - age * 3, '#ff976e', 0.19)
+        if (s[269]) ball(c, a, b, t, 1, true, 0, 0)
+      }
+      c.save()
+      c.translate(s[261], s[262])
+      c.scale(phase === 4 || ((phase === 2 || phase === 3) && s[263] > 0) ? -1 : 1, 1)
+      const bend = sin(t * 3) * 3
+      const g = c.createLinearGradient(0, -6, 0, 5)
+      g.addColorStop(0, '#bc8864')
+      g.addColorStop(0.16, '#472837')
+      g.addColorStop(0.64, '#130f25')
+      g.addColorStop(1, '#a75348')
+      path(
+        c,
+        `M-2 -.2Q-1 -5 8 -5Q15 -5 23 ${bend}L29 ${bend - 6}L27 ${bend}L29 ${bend + 5}L23 ${bend + 1}Q13 6 6 4L-1 2Q3 3 5 .4Z`,
+        g,
+      )
+      for (let i = 0; i < 11; i++) {
+        const h = i * 0.5 - 1.2
+        path(c, `M${h} -.24l.43 ${1.3 - 0.06 * i}l.14 -1.25Z`, '#ffeabb')
+        line(c, `M${6 + i * 1.1} -4q-1 2 1 ${6 - i * 0.32}`, '#cd75599c', 0.22)
+      }
+      path(c, 'M12 1Q16 8 21 7L16 0M9 -4L14 -8L15 -4Z', '#32182b')
+      halo(c, 2, -1.7, 4, '#f5432599')
+      dot(c, 2, -1.7, 0.5, '#ffc171')
+      dot(c, 2, -1.7, 0.25, '#250f1e')
+      if (phase === 3) {
+        halo(c, 7, 0, 7, '#ffcc57c7')
+        for (let j = 0; j < 3; j++) line(c, `M${6 + j} -3q-2 3 .4 5`, '#fff1bf', 0.31)
+        wave(c, 7, 0, 3.7 + sin(t * 5) * 0.5, '#ffda84', 0.13)
+      }
+      c.restore()
+    }
+  }
+  if (stage === 14 && y > 62) {
+    const current = s[273] * 29 - 11
+    for (let i = 0; i < 90; i++) {
+      const a = 1008 + ((((i * 8.12 + (29 / 0.81) * -cos(t * 0.81) - 11 * t) % 43) + 43) % 43)
+      const b = 143 + noise(i) * 27
+      line(c, `M${a} ${b}l${current * 0.11} .28`, current > 0 ? '#88fbefb0' : '#ff825c9a', 0.12)
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = 1015 + 6 * i
+      const h = 5 + noise(i) * 12
+      path(c, `M${a - 2} 198l1 -${h}h1.8l1 ${h}Z`, '#251933')
+      halo(c, a, 198 - h, 7, '#ff663c75')
+    }
+    if (!s[275]) {
+      line(c, 'M1040 132q6 9 11 0', '#e9a05a', 0.32)
+      wave(c, 1045, 130, (t * 4) % 9, '#ffe7a38a', 0.12)
+    }
+    for (let i = 0; i < 54; i++) {
+      const a = 1064 + noise(i) * 13,
+        b = 165 - ((t * 17 + noise(80 + i) * 49) % 52)
+      line(c, `M${a} ${b}l.2 -2.5`, '#8bfdfbad', 0.13)
+    }
+    if (!s[274]) {
+      line(c, 'M1060 110l5 -1 3 1 3 -3 3 3 7 -1', '#bcfff4', 0.24)
+      halo(c, 1071, 111, 7, '#74fff799')
+    }
+  }
+  if (stage === 20 && s[280] < 2) {
+    if (y > 65) {
+      // The freed bells trail their filaments down into the last nursery.
+      for (let i = 0; i < 11; i++) {
+        const a = 1816 + 7 * i,
+          b = 88 + noise(i + 7) * 116
+        const h = 3 + noise(i) * 6
+        halo(c, a, b, h * 2, '#fac28725')
+        const cap = c.createLinearGradient(0, b - h, 0, b)
+        cap.addColorStop(0, '#e8cba473')
+        cap.addColorStop(0.5, '#b564841c')
+        cap.addColorStop(1, '#e8979060')
+        path(c, `M${a - h} ${b}q${h} ${-2 * h} ${2 * h} 0q${-h} -1 ${-2 * h} 0`, cap)
+        for (let j = -2; j <= 2; j++)
+          line(c, `M${a} ${b - h}q${j * h * 0.44} 2 ${j * h * 0.36} ${h}`, '#ffe5bbb0', 0.046)
+        line(c, `M${a - h} ${b}q${h} ${-2 * h} ${2 * h} 0q${-h} -1 ${-2 * h} 0`, '#e1b9ac66', 0.1)
+        for (let j = -2; j <= 2; j++) {
+          line(
+            c,
+            `M${a + j * h * 0.35} ${b}q${sin(t + j + i) * 6} 7 ${j} 12t${j + sin(t) * 2} 9`,
+            '#ffbe873e',
+            0.075,
+          )
+        }
+      }
+    }
+    const a = s[281],
+      b = s[282]
+    if (!s[280] || s[287]) returnSong(a, b, '#ffc474')
+    orca(c, a, b, 0.64, s[289] || 1, s[288], t * 5, 0.57, 0, 0, 0.6, 2)
+    if (s[287] || !s[280]) halo(c, a, b, 6, '#ffaf5b55')
+    if (x > 1860)
+      for (let i = 0; i < 6; i++) line(c, `M1895 0q${sin(t + i) * 4} 75 0 174`, '#e4bc8b69', 0.22)
+    if (y > 92 && y < 171) {
+      const ax = s[290],
+        ay = s[291],
+        q = s[292]
+      if (q > 4.15) {
+        wave(c, s[293], s[294], (q - 4) * 6, '#ff8583', 0.17)
+        line(c, `M${ax} ${ay}L${s[293]} ${s[294]}`, '#ff9e8459', 0.09)
+      }
+      for (let i = -6; i <= 6; i++) {
+        line(
+          c,
+          `M1857 148C1868 ${140 + i} ${ax + sin(i + t) * 6} ${ay + 8} ${ax + i * 0.45} ${ay}`,
+          i % 2 ? '#310f35' : '#cc5d78',
+          0.52,
+        )
+        path(c, `M${ax + i * 0.45} ${ay}l-.29 -2 .62 1.9Z`, '#ffe1b6')
+      }
+      halo(c, ax, ay, 6, '#ff406079')
+    }
+  }
+  c.restore()
 }

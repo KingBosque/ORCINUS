@@ -88,7 +88,7 @@ fn passage(mut s: [f64], x: f64, y: f64, r: f64) {
     if s[109] < 1.0 { contact(mut s,-1.0,0.0,x+r-116.0) }
     shelf(mut s,x,y,r,168.0,201.0,10.0,32.0)
     shelf(mut s,x,y,r,207.0,224.0,32.0,38.0)
-    if s[43] == 0.0 && y > 31.0 && s[0] < 171.0 && s[0] > 165.0 { contact(mut s,-1.0,0.0,x+r-170.0) }
+    if s[43] == 0.0 && y > 31.0 && y < 52.0 && s[0] < 171.0 && s[0] > 165.0 { contact(mut s,-1.0,0.0,x+r-170.0) }
     shelf(mut s,x,y,r,349.0,377.0,49.0,61.0)
     if s[154] == 0.0 { shelf(mut s,x,y,r,360.0,393.0,77.0,84.0) }
     else { shelf(mut s,x,y,r,360.0,374.0,77.0,84.0)
@@ -123,7 +123,7 @@ fn journey(mut s: [f64], dt: f64) {
     if stage >= 3.0 && s[109] < 1.0 && s[21] > 110.0 {
         s[109] = sat(s[109]+dt*0.76)
     }
-    if stage == 3.0 && x > 236.0 {
+    if stage == 3.0 && x > 236.0 && s[249]>0.0 {
         s[108] = 4.0
         s[113] = 0.0
     }
@@ -274,7 +274,7 @@ fn iceStrike(mut s: [f64]) {
 fn homeward(mut s: [f64], dt: f64) {
     let x = s[0]
     let stage = s[108]
-    if stage == 8.0 && x > 702.0 {
+    if stage == 8.0 && x > 702.0 && s[260]==4.0 {
         s[108] = 9.0
         s[132] = 0.0
     }
@@ -369,9 +369,24 @@ fn depths(mut s: [f64], dt: f64) {
     if s[108] == 2.0 && s[127] > 0.0 {
         if s[20] == 0.0 { s[127] = 2.0 }
         if s[127] == 2.0 {
-            s[133] += (85.0-s[133])*dt*1.5
-            s[134] += (5.0-s[134])*dt*1.5
-            if length(x-85.0,y-5.0) < 14.0 && speed > 7.0 && length(x-s[133],y-s[134]) < 3.4 {
+            // The partner sweeps from the far side. An isolated salmon
+            // cuts across the player's heading until both jaws close in.
+            let dx=s[133]-x
+            let dy=s[134]-y
+            let d=length(dx,dy)
+            let pressure=sat((12.0-length(s[133]-s[21],s[134]-s[22]))/8.0)
+            let evade=sat((11.0-d)/6.0)*(1.0-pressure)
+            let vx=std.f64.clamp((84.0-s[133])*1.2,-10.0,8.0)+evade*dx
+            let vy=std.f64.clamp((6.0+2.5*std.f64.sin(s[8]*1.8)-s[134])*1.8,-7.0,7.0)+evade*dy
+            if s[181]==0.0 && length(s[182]-s[133],s[183]-s[134])<9.0 { s[255]=1.8 }
+            if s[255]>0.0 { s[255]-=dt
+                vx=0.0
+                vy=0.0 }
+            s[256]+=dt*(vx-s[256])*4.0
+            s[257]+=dt*(vy-s[257])*4.0
+            s[133]=std.f64.clamp(s[133]+dt*s[256],62.0,105.0)
+            s[134]=std.f64.clamp(s[134]+dt*s[257],1.0,16.0)
+            if d<3.4 && speed>7.0 && (dx*s[2]+dy*s[3]>0.0 || s[255]>0.0) {
                 s[108] = 3.0
                 s[42] = 12.0
                 s[112] = 1.0

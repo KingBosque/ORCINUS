@@ -7,7 +7,17 @@ Save the HTML file and open it in a modern browser. The whole game runs offline.
 
 Alternatively run `npm start` with Node installed and open http://127.0.0.1:4173/ in a browser. This serves the checked-in HTML on this computer only.
 
-## Adventure Pass · Under the current
+## Adventure Pass · The long dive
+
+Choose **Campaign** to swim from the pen to the Far Shore. For a quicker look, replay **The Broken Coast**, **The Great Departure**, **The Smoking Strait**, **Graveyard of Songs** or **The Passage of Whales**. Chapter replay starts without the benefits of earlier rescues.
+
+![Dodging the guardian beneath the migration](docs/dodge.jpg)
+
+The way out of the wreck lies beneath the propeller. A creature trailing red feelers has caught the migration. Later, a voice can outlive the whale that made it. Listen for a smaller voice after the prison opens.
+
+[Routes, controls in context and verification](docs/ADVENTURE.md) · [Download Under the Current](https://github.com/KingBosque/ORCINUS/raw/139aef7159228d14d46f8a9a878275045d114d73/build/ORCINUS.html)
+
+## Earlier pass · Under the current
 
 Try **Campaign** from the pen, or replay **The Broken Coast**. After cutting the seal loose, follow it down the west side of the wreck. Watch which side of the fish it takes when you call. You can hunt together or surge past and tap brake to stun the school.
 
@@ -120,6 +130,6 @@ node tools/performance.mjs
 node tools/score.mjs
 ```
 
-The comparison builds three temporary controller variants. Inspection replays a keyboard route, **refreshing the deep route captures** in `docs/`. Use `npm run inspect -- --check` for a replay without changing screenshots. Input checks emulate a gamepad and touchscreen. The frame sampler runs both detail settings in headless Chromium.
+The comparison builds three temporary controller variants. Inspection replays a keyboard route, **refreshing the long dive captures** in `docs/`. Use `npm run inspect -- --check` for a replay without changing screenshots. Input checks emulate a gamepad and touchscreen. The frame sampler runs both detail settings in headless Chromium.
 
-The simulation source is in [engine](engine). The adapter and named state slots are in [src/sim.ts](src/sim.ts). The new hunt and acoustic fan live in [reef.blood](engine/reef.blood). Shared ledges, hunting partners and feeding arms live in [sounds.blood](engine/sounds.blood). Other encounters live in [journey.blood](engine/journey.blood) and [shore.blood](engine/shore.blood). Presentation is split across [animal](src/orca.ts), [scene](src/scene.ts), [landmarks and creatures](src/voyage.ts), [audio](src/audio.ts) and [input and menus](src/main.ts). The art was created for ORCINUS. The backdrop paintings were generated with OpenAI image generation. The orca mesh, other animal drawings, logo, kelp, light, particles and sound effects are authored in code.
+The simulation source is in [engine](engine). The adapter and named state slots are in [src/sim.ts](src/sim.ts). The new hunt and acoustic fan live in [reef.blood](engine/reef.blood). Shared ledges, hunting partners and feeding arms live in [sounds.blood](engine/sounds.blood). The engine room, den, chimney, Borrower and returning calf use [strata.blood](engine/strata.blood). Other encounters live in [journey.blood](engine/journey.blood) and [shore.blood](engine/shore.blood). Presentation is split across [animal](src/orca.ts), [scene](src/scene.ts), [landmarks and creatures](src/voyage.ts), [audio](src/audio.ts) and [input and menus](src/main.ts). The art was created for ORCINUS. The backdrop paintings were generated with OpenAI image generation. The orca mesh, other animal drawings, logo, kelp, light, particles and sound effects are authored in code.

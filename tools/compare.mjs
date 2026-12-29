@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 const src = fs.readFileSync('engine/sea.blood', 'utf8')
 const tmp = fs.mkdtempSync('tools/trial-')
 try {
+  fs.copyFileSync('engine/strata.blood', tmp + '/strata.blood')
   fs.copyFileSync('engine/sounds.blood', tmp + '/sounds.blood')
   fs.copyFileSync('engine/reef.blood', tmp + '/reef.blood')
   fs.copyFileSync('engine/shore.blood', tmp + '/shore.blood')
@@ -30,10 +31,10 @@ try {
     const e = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(tmp + '/trial.wasm')))
       .exports
     e.__wasm_call_ctors()
-    const p = e.blood_alloc(2048, 16),
-      s = new Float64Array(e.memory.buffer, p, 256)
-    const go = (x, boost) => e.step(p, 256, x, 0, boost, 0, 0, 0)
-    e.reset(p, 256)
+    const p = e.blood_alloc(4096, 16),
+      s = new Float64Array(e.memory.buffer, p, 512)
+    const go = (x, boost) => e.step(p, 512, x, 0, boost, 0, 0, 0)
+    e.reset(p, 512)
     for (let j = 0; j < 60; j++) go(1, 0)
     const speed = s[2]
     let ticks = 0
@@ -41,7 +42,7 @@ try {
       go(-1, 0)
       ticks++
     }
-    e.reset(p, 256)
+    e.reset(p, 512)
     for (let j = 0; j < 60; j++) go(1, 1)
     const surge = s[2]
     for (let j = 0; j < 60; j++) go(0, 0)

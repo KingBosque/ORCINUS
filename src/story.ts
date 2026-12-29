@@ -27,6 +27,66 @@ export function bearing(s: Float64Array) {
   const x = s[0],
     y = s[1],
     stage = s[S.Stage]
+  if (stage === 3 && x > 133) {
+    if (!s[249]) {
+      if (y > 89)
+        return x > 180
+          ? 'Circle west of the weight. Strike it toward the striped lever'
+          : 'Build speed and ram the hanging weight to the right'
+      if (y > 77)
+        return x > 185
+          ? 'Sink past the eastern edge of the lower deck'
+          : 'Dive beside the western edge of the lower deck'
+      if (x > 199 && y < 57) return 'Dive through the crack between the two hulls'
+      if (x > 168 && y < 33) return 'Go around the prow and down into the hold'
+      if (x < 168 && y < 47)
+        return 'Dive beside the orange snare. Strike it at speed to free the seal'
+      if (y < 58) return 'Dive west of the broken deck'
+      if (!s[43] || s[235] || x < 158 || x > 196)
+        return 'Follow the amber return beneath the lower deck'
+    } else if (y > 80) return 'Rise around either end of the deck'
+    else if (y > 49) return 'Rise through the split east of the propeller'
+    else return 'Swim under the last hull and surface beyond the chains'
+  }
+  if (stage === 8) {
+    if (s[260] === 4)
+      return y > 48
+        ? 'Leave the den by either shaft. Rise to the light'
+        : 'The passage east is clear'
+    if (s[260] === 3) return 'Surge into the gold gills or strike with your flukes'
+    if (s[260] === 1 || s[260] === 2) return 'Leave the red line. Turn back as it stalls'
+    if (y > 96) return 'Call from across the den. Watch where it aims'
+    if (y < 56) return 'Dive down the west wall. The red feelers lead to the den'
+    if (s[236] || y > 78 || x < 647 || x > 681)
+      return 'Pass around either end of the lower reef and call in the deep'
+  }
+  if (stage === 14 && y > 69) {
+    if (x > 1060)
+      return s[274]
+        ? 'Ride the white plume up and over the sill'
+        : 'Surge straight up from below the white crust'
+    if (y > 175) return 'Rise around the end of the shelf'
+    if (y > 140) return 'Cross east when the streaks turn blue. Climb the far chimney'
+    if (y < 116) return 'Dive west of the feeding arm. Follow the falling ash'
+    if (x < 1004) return 'Dive here. Turn east below the shelf'
+    if (s[275]) return 'Dive through the broken sill'
+    return s[178]
+      ? 'Call beneath the colony or double back west'
+      : 'Swim west under the colony. Dive at the far end'
+  }
+  if (stage === 20 && s[280] < 2) {
+    if (s[287]) return 'Return to the small amber voice and call from nearby'
+    if (s[280] === 1) {
+      if (y > 155) return 'Lead the calf east. Stop at the bend for it to catch up'
+      if (y > 113) return 'Glide quietly west above the ribbon. Rise around the shelf'
+      if (y > 60) return 'Cross east below the roof, then climb the last shaft together'
+      return 'Wait for the calf at the eastern opening'
+    }
+    if (y > 157) return 'Follow the amber voice west. Call beside the calf'
+    if (y > 115) return 'Go east above the ribbon. Dive under the last shelf'
+    if (y > 72) return 'Reach the western end of the middle shelf and dive'
+    return 'A calf calls from below. Dive west of the first shelf'
+  }
   if (s[224] && x > s[224] - 10 && x < s[224] + 38 && y > s[226] - 12 && !s[234]) {
     if (stage === 11 && !s[247]) return 'Lead the calf down the west side of the ice'
     if (s[229] > 0) return 'Turn back through the stunned fish'
@@ -38,15 +98,20 @@ export function bearing(s: Float64Array) {
   }
   if (stage === 3 && x < 166 && y > 34 && s[43])
     return 'Dive beside the seal or take the current east'
-  if (stage === 8 && x < 650) return 'Follow the pod or dive below the reef for pale fish'
+
   if (stage === 11 && x < 767)
     return 'Lead the calf under the low ridge to hunt or swim over it together'
   if (stage === 13 && s[237] && !s[S.Giant] && x > 888) return 'Call the young hunter to the line'
   if (stage === 13 && y > 36 && x < 891) return 'Dive beneath the net reef to hunt with the pod'
   if (stage === 14 && y > 69 && x < 1030)
     return 'Wait for the arm to strike or swim beneath its bed'
-  if (stage === 15 && s[S.SingerFree] && x < 1229)
-    return 'Hide beneath the ribs or outrun the Borrower'
+  if (stage === 15 && s[162]) {
+    if (s[276] || x > 1226) return 'Rise east of the teeth and swim toward the mountain'
+    if (s[278] > 0) return 'Leave the ringing shell. The Borrower follows your voice'
+    if (y > 150) return 'Pass below the teeth. Rise on the far side'
+    if (Math.hypot(x - 1204, y - 100) < 9) return 'Call inside the shell, then dive away'
+    return 'Cruise down below the teeth or lure it to the spiral shell east and below'
+  }
   if (stage === 16 && y > 80 && x < 1364)
     return s[236]
       ? 'Echo to draw the school through the undertow'
@@ -65,9 +130,11 @@ export function bearing(s: Float64Array) {
     }
     if (s[127] === 1) return 'Call again to turn the salmon toward the shallows'
     if (s[127] === 2)
-      return x > 88
-        ? 'Turn west and surge at the salmon near the surface'
-        : 'Surge east at the salmon just below the waves'
+      return s[255] > 0
+        ? 'Turn and take the stunned salmon'
+        : s[133] < x
+          ? 'Cut back west across the salmon'
+          : 'Surge east toward your partner or brake beside the salmon'
     if (x > 90) return 'Turn back toward the silver shoal'
     if (x < 60) return 'Follow the other orca to the right'
     return 'Surge through the shoal or dive into the kelp below'
@@ -231,6 +298,22 @@ export function bearing(s: Float64Array) {
   return 'The Far Shore   ·   The sea is open'
 }
 export const shoreCues: Record<number, string> = {
+  67: 'The shell keeps your voice. Dive clear',
+  68: 'The teeth withdraw',
+  53: 'The weight is swinging',
+  54: 'The chains fall away. Return above the propeller',
+  55: 'It has your line. Dodge across it',
+  56: 'It tracks the turn. Draw it from farther away',
+  57: 'Strike the bright gills while it turns',
+  58: 'The feelers release the passage',
+  59: 'The crust bursts. Ride the plume',
+  60: 'The ribbon hears you. Move away from the ring',
+  61: 'Glide past quietly or strike the ribbon',
+  62: 'The calf follows your wake. Call to quicken its pace',
+  63: 'The calf has stopped. Go back and call',
+  64: 'It follows again',
+  65: 'Two breaths. The open sea lies east',
+  66: 'The great whale answers. The shelf splits',
   43: 'The fluke strike buys you a turn',
   44: 'The glass recoils',
   45: 'The school reels. Turn through it.',

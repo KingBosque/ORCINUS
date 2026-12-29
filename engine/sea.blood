@@ -28,6 +28,11 @@ fn bed(x: f64) -> f64 {
     + 19.0*ease((x-1008.0)/19.0)*ease((1081.0-x)/18.0)
     + 14.0*ease((x-1250.0)/19.0)*ease((1390.0-x)/18.0)
     + 13.0*ease((x-1690.0)/20.0)*ease((1792.0-x)/20.0)
+    + 55.0*ease((x-143.0)/16.0)*ease((227.0-x)/15.0)
+    + 82.0*ease((x-616.0)/18.0)*ease((708.0-x)/17.0)
+    + 110.0*ease((x-960.0)/25.0)*ease((1100.0-x)/18.0)
+    + 99.0*ease((x-1110.0)/22.0)*ease((1265.0-x)/22.0)
+    + 124.0*ease((x-1796.0)/18.0)*ease((1906.0-x)/17.0)
     + 24.0*ease((x-850.0)/40.0) + 43.0*ease((x-965.0)/48.0) - 67.0*ease((x-1870.0)/50.0)
 }
 
@@ -49,7 +54,7 @@ pub fn floor_at(x: f64) -> f64 { bed(x) }
 pub fn reset(mut s: [f64]) { init(mut s) }
 fn init(mut s: [f64]) {
     let i: u64 = 0
-    while i < 256 {
+    while i < 512 {
         s[i] = 0.0
         i += 1
     }
@@ -98,6 +103,7 @@ fn hull(mut s: [f64], offset: f64, radius: f64) {
     contact(mut s, 1.0, 0.0, radius-x)
     contact(mut s, -1.0, 0.0, x+radius-1990.0)
     ridges(mut s,x,y,radius)
+    locks(mut s,x,y,radius)
     passage(mut s,x,y,radius)
     if x > 840.0 { shoreHull(mut s,x,y,radius) }
     if s[9] < 1.0 && y-radius < 13.0*(1.0-s[9]) {
@@ -217,12 +223,14 @@ pub fn step(mut s: [f64], ix: f64, iy: f64, boost: f64, stop: f64, ping: i32, ca
             let seal = s[43]
             let giant = s[178]
             let hunt = s[150]
+            let winch = s[249]
             let first = s[235]
             let second = s[236]
             let third = s[237]
             let fourth = s[238]
             let bay = s[207]
             recover(mut s,stage)
+            s[249] = winch
             s[235] = first
             s[236] = second
             s[237] = third
@@ -239,6 +247,7 @@ pub fn step(mut s: [f64], ix: f64, iy: f64, boost: f64, stop: f64, ping: i32, ca
     journey(mut s,dt)
     reefLife(mut s,dt)
     sounds(mut s,dt)
+    strata(mut s,dt)
 }
 
 // One pulse in flight. Its first strong reflector is fixed at emission.
@@ -322,6 +331,11 @@ fn sound(mut s: [f64], ping: i32, call: i32, dt: f64) {
             tx = 83.0+5.0*std.f64.sin(s[8]*0.44)
             if s[127] > 0.0 { tx = 108.0 }
             ty = 9.0
+            if s[127]==2.0 {
+                tx=s[133]+4.0
+                if s[0]>s[133] { tx=s[133]-4.0 }
+                ty=s[134]+1.5
+            }
             if s[151] > 0.0 { tx = 97.0
                 ty = 36.0 }
         }

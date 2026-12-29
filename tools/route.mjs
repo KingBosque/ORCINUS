@@ -37,6 +37,9 @@ export function route(g, upper = false, counter = false, kelp = false, deep = fa
           s[118],
           s[119],
           actions.length,
+          ...s.slice(249, 253),
+          ...s.slice(260, 266),
+          ...s.slice(280, 288),
           k,
         ].join(' '),
     )
@@ -77,7 +80,8 @@ export function route(g, upper = false, counter = false, kelp = false, deep = fa
     hold(22)
     until(
       () => s[108] === 3,
-      () => (s[0] > 87 ? 'LU+' : s[0] < 83 ? 'RU+' : s[1] > 5 ? 'U+' : 'D+'),
+      () =>
+        (s[0] < s[133] ? 'R+' : 'L+') + (s[1] > s[134] + 1 ? 'U' : s[1] < s[134] - 1 ? 'D' : ''),
     )
   }
   assert.equal(s[108], 3, 'hunt')
@@ -126,7 +130,9 @@ export function route(g, upper = false, counter = false, kelp = false, deep = fa
     until(() => s[1] < 5, 'RU+')
     east(190, 4)
     east(206, 18)
-    east(234, 25)
+    go(203, 44)
+    go(202, 76)
+    go(165, 75)
   } else {
     east(153, 23)
     until(
@@ -134,15 +140,24 @@ export function route(g, upper = false, counter = false, kelp = false, deep = fa
       () => (s[0] < 155 ? 'RD+' : 'D+'),
     )
     drive('B', 'seal')
+    go(161, 68)
     if (deep) {
-      go(159, 68)
       feed(235, 'holdfast')
-      go(201, 68)
-      go(201, 44)
+      go(163, 68)
     }
-    east(222, 44)
-    east(235, 29)
   }
+  go(164, 108)
+  drive('EB', 'load')
+  east(183, 108)
+  hold(17)
+  drive('B', 'swing')
+  assert.ok(s[249], 'pendulum ' + [s[0], s[1], s[250], s[251]])
+  go(166, 108)
+  go(166, 75)
+  go(203, 75)
+  go(202, 44)
+  east(222, 44)
+  east(235, 29)
   if (upper) return actions
   east(256, 3)
   until(() => s[1] < 0.6, 'U')
@@ -278,8 +293,20 @@ export function route(g, upper = false, counter = false, kelp = false, deep = fa
     go(642, 68)
     feed(236, 'pale')
     go(683, 68)
-    go(684, 25)
+    go(642, 68)
   }
+  go(642, 118)
+  drive('QB', 'lair')
+  until(() => s[260] === 1, 'B')
+  hold(11)
+  hold(13, 'U+')
+  drive('B', 'dodge')
+  until(() => s[260] === 3, 'B')
+  go(s[261] + 7, 101)
+  drive('EB', 'gill')
+  until(() => s[260] === 4, 'D+', 40)
+  go(640, 120)
+  go(640, 39)
   east(708, 16, 'ice')
   if (counter) {
     east(737, 15)
@@ -341,10 +368,21 @@ export function route(g, upper = false, counter = false, kelp = false, deep = fa
   go(1009, 12)
   go(1021, 76)
   drive('B', 'vents')
+  go(1021, 121)
   if (deep) {
-    go(1023, 98)
-    east(1068, 98, 'flue')
-  } else east(1067, 76)
+    go(1045, 119)
+    drive('QB', 'cinder')
+    assert.ok(s[275])
+    go(1045, 158)
+  } else {
+    go(994, 121)
+    go(994, 158)
+  }
+  until(() => s[273] > 0.25, 'B')
+  east(1068, 159, 'tideway')
+  go(1071, 155)
+  until(() => s[274], 'U+')
+  drive('U+', 'geyser')
   go(1071, 39)
   east(1137, 45)
   drive('EB')
@@ -353,9 +391,18 @@ export function route(g, upper = false, counter = false, kelp = false, deep = fa
   go(1160, 72)
   drive('QB')
   if (deep) {
-    go(1186, 82)
-    east(1235, 82, 'refuge')
+    go(1187, 90)
+    go(1204, 100)
+    drive('QB', 'decoy')
+    hold(17, 'D+')
+    until(() => s[276], 'B')
+    drive('B', 'shell')
+    east(1235, 122)
+  } else {
+    go(1186, 170)
+    east(1236, 170, 'refuge')
   }
+  go(1235, 57)
   east(1252, 55)
   if (deep) {
     go(1265, 95)
@@ -440,6 +487,30 @@ export function route(g, upper = false, counter = false, kelp = false, deep = fa
   drive('QB')
   hold(10)
   drive('B', 'release-song')
+  go(1815, 45)
+  go(1815, 130)
+  go(1880, 130)
+  go(1880, 181)
+  go(1827, 181)
+  drive('QB', 'found')
+  assert.equal(s[280], 1)
+  function guide(a, b) {
+    go(a, b)
+    if (s[287]) throw Error('lost ' + [s[281], s[282], a, b])
+    hold(9)
+    drive('QB')
+  }
+  guide(1879, 181)
+  drive('B', 'trail')
+  guide(1879, 130)
+  guide(1848, 130)
+  drive('B', 'ribbon')
+  guide(1828, 130)
+  guide(1828, 88)
+  guide(1881, 88)
+  guide(1881, 32)
+  until(() => s[280] === 2, 'B')
+  drive('B', 'together')
   east(1887, 43)
   east(1920, 10)
   until(() => s[108] === 21, 'U+')

@@ -29,7 +29,7 @@ fn shoreHull(mut s: [f64], x: f64, y: f64, r: f64) {
     shelf(mut s,x,y,r,918.0,920.0,-0.7,36.0)
     overhead(mut s,x,y,r,1036.0,1060.0,69.0)
     overhead(mut s,x,y,r,1060.0,1880.0,19.0)
-    shelf(mut s,x,y,r,1081.0,1099.0,52.0,110.0)
+    shelf(mut s,x,y,r,1081.0,1099.0,52.0,240.0)
     if stage == 15.0 && s[162] == 0.0 { contact(mut s,-1.0,0.0,x+r-1192.0) }
     // Oscillating rib pairs. The two gaps move in opposite directions.
     if y < 84.0 {
@@ -78,7 +78,7 @@ fn shore(mut s: [f64], dt: f64) {
         if x > 1012.0 && x < 1035.0 && y > 22.0 && y < 69.0 {
             s[3] -= dt*(14.0+13.0*std.f64.sin(s[8]*1.5))
         }
-        if x > 1060.0 && x < 1081.0 && y > 40.0 { s[3] -= dt*17.0 }
+        if x > 1060.0 && x < 1081.0 && y > 40.0 && y<145.0 { s[3] -= dt*17.0 }
         if x > 1110.0 { s[108] = 15.0 }
     }
     if stage == 15.0 {
@@ -92,6 +92,7 @@ fn shore(mut s: [f64], dt: f64) {
                 s[162] = 1.0
                 s[112] = 21.0
                 s[166] = 1120.0
+                s[277] = 76.0
             } else if s[164] <= 0.0 && (length(x-1160.0,y-36.0) < 7.0 || (s[20] == 0.0 && length(x-1160.0,y-36.0) < 21.0)) {
                 s[2] = -23.0
                 s[3] = 13.0
@@ -101,27 +102,7 @@ fn shore(mut s: [f64], dt: f64) {
             }
             if s[164] > 0.0 { s[164] -= dt }
         } else {
-            // A fast escape wakes it. A slow, quiet crossing loses its attention.
-            if speed > 7.0 || s[20] == 0.0 { s[164] = 3.0 }
-            s[164] = std.f64.max(0.0,s[164]-dt)
-            if y>73.0 && x>1199.0 && x<1228.0 { s[164] = 0.0 }
-            if s[164] > 0.0 { s[166] += dt*12.5 }
-            else { s[166] = std.f64.max(1110.0,s[166]-dt*4.0) }
-            if s[181] == 0.0 && std.f64.abs(s[182]-s[166]) < 12.0 {
-                s[166] -= 24.0
-                s[164] = 0.0
-                s[112] = 43.0
-            }
-            if x < s[166]+4.0 && s[164] > 0.0 {
-                s[166] = 1108.0
-                s[164] = 0.0
-                s[0] = 1148.0
-                s[1] = 70.0
-                s[2] = -12.0
-                s[3] = -13.0
-                s[29] = 19.0
-                s[112] = 20.0
-            }
+            borrow(mut s,dt)
             if x > 1240.0 { s[108] = 16.0 }
         }
     }
@@ -180,7 +161,7 @@ fn shore(mut s: [f64], dt: f64) {
         if x > 1684.0 { s[108] = 19.0 }
     }
     if stage == 19.0 { witness(mut s,dt) }
-    if stage == 20.0 && x > 1910.0 && y < 1.0 {
+    if stage == 20.0 && s[280]==2.0 && x > 1910.0 && y < 1.0 {
         s[108] = 21.0
         s[112] = 32.0
     }

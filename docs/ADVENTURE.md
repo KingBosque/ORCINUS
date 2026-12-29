@@ -1,3 +1,35 @@
+# Adventure Pass · The long dive
+
+[Under the Current checkpoint](https://github.com/KingBosque/ORCINUS/tree/checkpoint/under-the-current) · [Offline launch, build and controls](../README.md)
+
+The optional hunts in the previous build could all be missed by swimming east. I kept the controls and the campaign order, and put the wreck machinery, the migration predator, the volcanic crossing and the calf's return on the main path. Two routes can now have quite different problems depending on which animal you helped.
+
+## Playing through the changes
+
+**The Returning Fish.** A call sends your partner to the other side of the salmon. It shears away while it has room. Cut across its path while your partner closes, or brake sharply at speed to stun it and turn back. The deep bluefin remains an alternative.
+
+**The Broken Coast.** Take a breath. Both the seal route and the upper storm route reach a flooded engine room. Follow the amber arcs under the propeller, around the end of a lower deck. Leave room west of the [load](load.jpg) for a run-up. Ram it east into the striped lever. A glancing hit wastes momentum, and a fluke strike can send a returning weight back the other way. [The catch trips](swing.jpg) and the chains across the last hull drop. Exit via the split east of the propeller. The seal hunt is still optional.
+
+**The Great Departure.** Follow the red feelers down around two shelves. Call across the [den](lair.jpg). The predator locks on, charges and is vulnerable as it turns. [Dodge across the charge](dodge.jpg), turn and surge through the [illuminated gills](gill.jpg), or bring your flukes alongside them and brake. It leads a moving target on repeat attacks. If you took the pale school first, a call leaves a decoy at your original position and buys a longer counterattack window. When the feelers withdraw, take either shaft back up.
+
+**The Smoking Strait.** Dive past the feeding colony. Double back west under it and dive around the lower sill. If you freed the giant at the net, a call below the colony opens a [shortcut](cinder.jpg). Lower down, watch for the current to turn blue and cross the [return gallery](tideway.jpg) east. From the bottom of the [white chimney](geyser.jpg), surge up to break the crust. Ride the plume over the high sill.
+
+**Graveyard of Songs.** Answer the real singer. The Borrower now follows sound through two dimensions. Cruising quietly below the long teeth costs time but avoids drawing it close. Alternatively, leave a [ringing call](decoy.jpg) inside the spiral below the short shelf, then dive out of the line of attack. It follows the sound into the [shell](shell.jpg) and the teeth withdraw. Staying with the call will get you caught. A timely fluke strike still buys separation.
+
+**The Passage of Whales.** After the Witness, listen below the rising pod. Dive around the western end of the roof, swim east over the [blind ribbon](ribbon.jpg) and turn west beneath the bottom shelf. [Call to the calf](found.jpg). It follows the bends in your [wake](trail.jpg). You can quicken its pace by calling, but sound alerts the ribbon. A calf that hunted on the ice already knows how to keep up. If it falls behind, return within nine metres and call. Climb the eastern opening [together](together.jpg) to reach open water.
+
+## Production notes
+
+The Blood state now holds 512 doubles. Keep the allocator, reset loop and comparison runner aligned. New behavior lives in [strata.blood](../engine/strata.blood). Slots 249–254 track the suspended load, 255–257 salmon motion, 260–269 the den, 270–279 the vent and voice encounters, 280–294 the calf and ribbon. The calf reads up to 100 sampled points in slots 300–499. It forgets the missed excursion on recall. New fixed profiles join the west-to-east list in [sounds.blood](../engine/sounds.blood). Moving closures use separate contacts. Chapter saves remember prior outcomes and restart the current encounter from its entrance.
+
+Run `node tools/sim.test.mjs` and `node tools/inspect.mjs --low --compact --check`. Omit `--check` to refresh these captures. Compact mode batches keyboard commands while preserving each 100 ms frame and renders at 640×360. The direct and deep input traces took 416.2 and 479.9 simulated seconds, compared with 298.4 and 369.8 in a fresh run of the checkpoint. The direct trace uses the lower wreck, the longer trace also hunts with the seal. A separate upper-route test stops beyond the chains. These timings describe rehearsed solutions. They cannot tell us how long a first playthrough takes or whether the new encounters are enjoyable.
+
+The release HTML passed the full compact keyboard replay through the Far Shore, pause, reload and new journey. All 47 simulation checks passed. Opening touch and gamepad probes, chapter selection and the old Homecoming save passed separately. A short headless Chromium sample at the start of the Smoking Strait (`node tools/performance.mjs 14`) measured 36 fps at 1280×720 and 44 fps at 960×540 lower detail. This does not measure the busiest scenes or predict performance on a player's machine.
+
+The first upper-route test found an invisible extension of the seal net. The mesh now ends at its drawn depth. Deep dives exposed a camera bias toward the shallow singers and abrupt edges on two lighting layers. The camera offset is now bounded and both layers fade. The den animal's head and gills govern contact, so its tail can cross scenery. The calf follows a sampled path rather than solving arbitrary routes. The Borrower can cross rock. Several interludes including Homecoming and the rise after reunion remain short. Human testing is needed for the visibility of the westward turns, the counterattack timing and the difficulty of keeping the calf close.
+
+---
+
 # Adventure Pass · Under the current
 
 [Checkpoint before this pass](https://github.com/KingBosque/ORCINUS/tree/checkpoint/adventure-pass) · [Launch and controls](../README.md)
@@ -56,7 +88,7 @@ I inspected downloaded reference maps locally for analysis and sampled the three
 
 ## Engineering and evidence
 
-Blood owns the 256-double state. Slots 181–184 track brake release and strike, 185–204 the hunt, 205–207 reunion and release, 208–223 ray ranges. Keep the allocation, reset and comparison runner in sync. The fan samples at emission and returns points with distance-dependent delay. It covers the floor, roof, surface and selected major ledges. It does not model every moving obstacle, diffraction or occlusion of all scripted calls. The squid and shark use bounded steering, the departing companion uses a fixed path, and the cave does not simulate a general food web.
+This earlier build used a 256-double Blood state. Slots 181–184 track brake release and strike, 185–204 the hunt, 205–207 reunion and release, 208–223 ray ranges. Keep the allocation, reset and comparison runner in sync. The fan samples at emission and returns points with distance-dependent delay. It covers the floor, roof, surface and selected major ledges. It does not model every moving obstacle, diffraction or occlusion of all scripted calls. The squid and shark use bounded steering, the departing companion uses a fixed path, and the cave does not simulate a general food web.
 
 The full direct input route moved from about 283 to 297 simulated seconds. The point of the change is how you approach the hunt. The campaign remains compressed, other passages still favor going right, and the late loop is optional enough to miss. Independent playtesting is needed for breath pressure, discoverability, threat, musical balance and replay value.
 

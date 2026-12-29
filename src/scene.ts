@@ -470,6 +470,11 @@ export function scene(
       : 13 +
         outside * 6 +
         (s[108] === 4 ? clamp((py - 36) / 33) * 13 : 0) +
+        (s[108] === 8
+          ? clamp((py - 70) / 30) * 22
+          : s[108] === 3
+            ? clamp((py - 60) / 28) * 12
+            : 0) +
         wide * 11 +
         arena * 11 +
         voices * 9 +
@@ -490,7 +495,12 @@ export function scene(
     )
     cy = smooth(
       cy,
-      title ? 4.8 : py + vy * 0.125 + (py < 1 ? 1 : 0) + (54 - py) * (voices * 0.6 + arena * 0.31),
+      title
+        ? 4.8
+        : py +
+            vy * 0.125 +
+            (py < 1 ? 1 : 0) +
+            max(-11, min(11, (54 - py) * (voices * 0.6 + arena * 0.31))),
       6.5,
     )
     face = smooth(face, s[4], 9)

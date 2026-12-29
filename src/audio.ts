@@ -131,6 +131,24 @@ export function sound(s: Float64Array) {
       cue = s[112]
     score(stage)
     if (s[181] === 0) voice(640, 34, 0.47, 0.47, 0, true)
+    if (cue === 67) call(268, 1204 - s[0])
+    if (cue === 68) voice(420, 36, 1.7, 0.41, 0, true)
+    if (cue === 53 || cue === 54) {
+      voice(214, 86, 1.8, 0.38)
+      voice(1780, 70, 0.72, 0.46, 0, true)
+    }
+    if (cue === 55 || cue === 56 || cue === 60 || cue === 61) voice(284, 26, 1.45, 0.52, 0, true)
+    if (cue === 58 || cue === 59 || cue === 66) voice(67, 34, 2.7, 0.57, 0, true)
+    if (cue === 57) voice(124, 490, 0.6, 0.4)
+    if (
+      stage === 20 &&
+      (cue === 62 ||
+        cue === 63 ||
+        cue === 64 ||
+        cue === 65 ||
+        ((!s[280] || s[287]) && s[8] % 5 < dt))
+    )
+      call(498, s[281] - s[0])
     if (cue === 48) voice(83, 735, 0.88, 0.33, 0, false, s[239] - s[0])
     if (cue === 49 || cue === 50 || cue === 45) voice(1490, 44, 0.75, 0.6, 0, true)
     if (cue === 46 || cue === 47 || cue === 52) call(cue === 46 ? 432 : 198, s[230] - s[0])

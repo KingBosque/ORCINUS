@@ -17,54 +17,90 @@ fn ledge(i:i32, field:i32) -> f64 {
         b = 197.0
         top = 49.0
         base = 56.0 }
-    if i == 2 { a = 204.0
+    if i == 2 { a = 174.0
+        b = 199.0
+        top = 81.0
+        base = 88.0 }
+    if i == 3 { a = 204.0
         b = 216.0
         top = 61.0
         base = 74.0 }
-    if i == 3 { a = 496.0
+    if i == 4 { a = 496.0
         b = 525.0
         top = 53.0
         base = 61.0 }
-    if i == 4 { a = 650.0
+    if i == 5 { a = 649.0
+        b = 683.0
+        top = 84.0
+        base = 94.0 }
+    if i == 6 { a = 650.0
         b = 678.0
         top = 47.0
         base = 55.0 }
-    if i == 5 { a = 729.0
+    if i == 7 { a = 729.0
         b = 744.0
         top = 23.0
         base = 35.0 }
-    if i == 6 { a = 767.0
+    if i == 8 { a = 767.0
         b = 792.0
         top = 24.0
         base = 32.0 }
-    if i == 7 { a = 891.0
+    if i == 9 { a = 891.0
         b = 913.0
         top = 49.0
         base = 56.0 }
-    if i == 8 { a = 1030.0
+    if i == 10 { a = 980.0
+        b = 1008.0
+        top = 105.0
+        base = 115.0 }
+    if i == 11 { a = 1004.0
+        b = 1038.0
+        top = 129.0
+        base = 140.0 }
+    if i == 12 { a = 1013.0
+        b = 1066.0
+        top = 174.0
+        base = 184.0 }
+    if i == 13 { a = 1030.0
         b = 1053.0
         top = 83.0
         base = 89.0 }
-    if i == 9 { a = 1149.0
+    if i == 14 { a = 1053.0
+        b = 1060.0
+        top = 69.0
+        base = 147.0 }
+    if i == 15 { a = 1149.0
         b = 1184.0
         top = 49.0
         base = 58.0 }
-    if i == 10 { a = 1199.0
+    if i == 16 { a = 1199.0
         b = 1228.0
         top = 65.0
         base = 72.0 }
-    if i == 11 { a = 1274.0
+    if i == 17 { a = 1274.0
         b = 1363.0
         top = 78.0
         base = 84.0 }
-    if i == 12 { a = 1581.0
+    if i == 18 { a = 1581.0
         b = 1597.0
         top = 75.0
         base = 81.0 }
-    if i == 13 { a = 1716.0
+    if i == 19 { a = 1716.0
         b = 1765.0
         top = 77.0
         base = 83.0 }
+    if i == 20 { a = 1810.0
+        b = 1868.0
+        top = 146.0
+        base = 157.0 }
+    if i == 21 { a = 1820.0
+        b = 1871.0
+        top = 60.0
+        base = 72.0 }
+    if i == 22 { a = 1841.0
+        b = 1892.0
+        top = 102.0
+        base = 115.0 }
     if field == 0 { return a }
     if field == 1 { return b }
     if field == 2 { return top }
@@ -214,7 +250,7 @@ fn sounds(mut s:[f64], dt:f64) {
 
 fn stone(x:f64,y:f64) -> bool {
     let i:i32 = 0
-    while i < 14 {
+    while i < 23 {
         let a = ledge(i,0)
         if x<a { return false }
         if x<ledge(i,1) && y>=ledge(i,2) && y<=ledge(i,3) { return true }
@@ -224,7 +260,7 @@ fn stone(x:f64,y:f64) -> bool {
 }
 fn ridges(mut s:[f64],x:f64,y:f64,r:f64) {
     let i:i32 = 0
-    while i < 14 {
+    while i < 23 {
         let a = ledge(i,0)
         if x+r<a { return }
         if x-r<ledge(i,1) { shelf(mut s,x,y,r,a,ledge(i,1),ledge(i,2),ledge(i,3)) }

@@ -133,26 +133,27 @@ export function stick(x: number, y: number) {
 export function simulation(wasm: BufferSource) {
   const api = new WebAssembly.Instance(new WebAssembly.Module(wasm)).exports as unknown as Sea
   api.__wasm_call_ctors()
-  const p = api.blood_alloc(256 * 8, 16)
+  const slots = 512
+  const p = api.blood_alloc(slots * 8, 16)
   if (!p) throw Error('Unable to allocate the Blood simulation')
-  const s = new Float64Array(api.memory.buffer, p, 256)
+  const s = new Float64Array(api.memory.buffer, p, slots)
   let accumulator = 0
   function reset() {
-    api.reset(p, 256)
+    api.reset(p, slots)
     accumulator = 0
   }
   reset()
   function advance(seconds: number, input: Input, events: () => void) {
     accumulator += Math.min(0.25, seconds) * 120
     while (accumulator >= 1 - 1e-9) {
-      api.step(p, 256, input.x, input.y, input.boost, input.brake, +input.ping, +input.call)
+      api.step(p, slots, input.x, input.y, input.boost, input.brake, +input.ping, +input.call)
       input.ping = input.call = false
       events()
       accumulator--
     }
   }
   function resume(stage: number) {
-    api.resume(p, 256, stage)
+    api.resume(p, slots, stage)
     accumulator = 0
   }
   const ledges: number[][] = []
