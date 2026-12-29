@@ -1,0 +1,233 @@
+namespace sea
+
+// The same profiles feed collision, the echo fan and the renderer.
+// West, east, crown, underside. A negative west marks the end.
+@export("ledge")
+pub fn profile(i:i32, field:i32) -> f64 { ledge(i,field) }
+fn ledge(i:i32, field:i32) -> f64 {
+    let a:f64 = -1.0
+    let b:f64 = 0.0
+    let top:f64 = 0.0
+    let base:f64 = 0.0
+    if i == 0 { a = 73.0
+        b = 90.0
+        top = 20.0
+        base = 25.0 }
+    if i == 1 { a = 166.0
+        b = 197.0
+        top = 49.0
+        base = 56.0 }
+    if i == 2 { a = 204.0
+        b = 216.0
+        top = 61.0
+        base = 74.0 }
+    if i == 3 { a = 496.0
+        b = 525.0
+        top = 53.0
+        base = 61.0 }
+    if i == 4 { a = 650.0
+        b = 678.0
+        top = 47.0
+        base = 55.0 }
+    if i == 5 { a = 729.0
+        b = 744.0
+        top = 23.0
+        base = 35.0 }
+    if i == 6 { a = 767.0
+        b = 792.0
+        top = 24.0
+        base = 32.0 }
+    if i == 7 { a = 891.0
+        b = 913.0
+        top = 49.0
+        base = 56.0 }
+    if i == 8 { a = 1030.0
+        b = 1053.0
+        top = 83.0
+        base = 89.0 }
+    if i == 9 { a = 1149.0
+        b = 1184.0
+        top = 49.0
+        base = 58.0 }
+    if i == 10 { a = 1199.0
+        b = 1228.0
+        top = 65.0
+        base = 72.0 }
+    if i == 11 { a = 1274.0
+        b = 1363.0
+        top = 78.0
+        base = 84.0 }
+    if i == 12 { a = 1581.0
+        b = 1597.0
+        top = 75.0
+        base = 81.0 }
+    if i == 13 { a = 1716.0
+        b = 1765.0
+        top = 77.0
+        base = 83.0 }
+    if field == 0 { return a }
+    if field == 1 { return b }
+    if field == 2 { return top }
+    base
+}
+
+// 224 habitat, 225..228 bait ball position and velocity, 229 stun,
+// 230..231 partner, 232..233 ambush, 234 catch age. 235..238 outcomes.
+fn driveFish(mut s:[f64], dt:f64, a:f64, h:f64, mark:u64, ghost:bool) {
+    let x = s[0]
+    let y = s[1]
+    if s[224] != a {
+        s[224] = a
+        s[225] = a+12.0
+        s[226] = h
+        s[227] = 0.0
+        s[228] = 0.0
+        s[229] = 0.0
+        s[230] = a+26.0
+        s[231] = h
+        s[232] = 0.0
+        s[234] = s[mark]*10.0
+    }
+    let dx = s[225]-x
+    let dy = s[226]-y
+    let d = length(dx,dy)
+    let near = std.f64.abs(y-h)<10.0 && x>a-8.0 && x<a+36.0
+    let t = s[8]
+    if s[234] > 0.0 {
+        s[234] += dt
+        s[230] += dt*std.f64.clamp(x-s[230],-6.0,6.0)
+        s[230] = std.f64.clamp(s[230],a,a+29.0)
+        s[231] += dt*(h+2.0*std.f64.sin(t*2.0)-s[231])
+        return
+    }
+    if near && s[20] == 0.0 {
+        s[232] = 6.0
+        s[233] = a+26.0
+        if dx < 0.0 { s[233] = a+2.0 }
+    }
+    s[232] -= dt
+    // The partner cruises until called to block the opposite end.
+    let px = a+15.0+12.0*std.f64.sin(t*0.63)
+    let py = h+4.0*std.f64.cos(t)
+    if s[232] > 0.0 { px = s[233]
+        py = s[226] }
+    s[230] += dt*std.f64.clamp((px-s[230])*3.0,-10.0,10.0)
+    s[231] += dt*std.f64.clamp((py-s[231])*3.0,-6.0,6.0)
+    if mark == 237 && s[247]>0.0 && s[130]>35.0 {
+        s[230] = s[129]
+        s[231] = s[130]
+    }
+    let pd = length(s[225]-s[230],s[226]-s[231])
+    let vx = (a+14.0-s[225])*0.5+3.0*std.f64.sin(t)
+    let vy = h-s[226]+2.0*std.f64.sin(t*1.6)
+    if pd < 9.0 && s[232] <= 0.0 && (mark != 237 || s[247]>0.0) { vx += (s[225]-s[230])*1.4 }
+    if near && d < 13.0 {
+        // Living fish flee the nose. The dead school follows a sounding whale.
+        let force:f64 = 16.0
+        if ghost && s[16] < 2.5 { force = -13.0 }
+        vx = force*dx/std.f64.max(d,0.5)
+        vy = force*dy/std.f64.max(d,0.5)
+    }
+    if near && s[181] == 0.0 && length(s[182]-s[225],s[183]-s[226]) < 11.0 {
+        s[229] = 3.0
+        s[112] = 45.0
+    }
+    s[229] -= dt
+    if s[229] > 0.0 { vx = 0.0
+        vy = 0.0 }
+    s[227] += dt*5.0*(vx-s[227])
+    s[228] += dt*5.0*(vy-s[228])
+    s[225] = std.f64.clamp(s[225]+dt*s[227],a,a+28.0)
+    s[226] = std.f64.clamp(s[226]+dt*s[228],h-5.0,h+5.0)
+    // The calf has to be present to learn. The ghost school needs either
+    // a call to the singer or a deliberate fluke strike, just like living fish.
+    if near && (mark != 237 || (s[247]>0.0 && s[130]>35.0)) && ((pd<3.7 && s[232]>0.0) || (d<4.0 && s[229]>0.0)) {
+        s[234] = dt
+        s[mark] = 1.0
+        s[112] = 46.0
+        if ghost { s[112] = 47.0 }
+    }
+}
+
+// A colony extrudes one feeding arm towards the last disturbance.
+// 239 anchor, 240 depth, 241..242 aim, 243 cycle, 244..245 tip.
+fn snare(mut s:[f64], dt:f64, a:f64, h:f64) {
+    if s[239] != a { s[239] = a
+        s[240] = h
+        s[243] = 0.0 }
+    let x = s[0]
+    let y = s[1]
+    let d = length(x-a,y-h)
+    let age = s[243]
+    s[244] = a
+    s[245] = h
+    if age == 0.0 {
+        let wakes = length(s[2],s[3])>6.0 || s[20]==0.0 || d<6.0
+        // The nursery shoal can screen a quiet crossing. In the graveyard
+        // a false voice draws an arm even when its source is stationary.
+        if s[108]==5.0 && s[45]>0.0 && s[20]<2.0 { wakes = false }
+        if s[108]==15.0 { wakes = s[164]>0.0 || s[20]<0.5 }
+        if s[108]==14.0 && std.f64.sin(s[8]*1.5)<-0.5 { wakes = false }
+        if y<h+1.0 && y>h-16.0 && d<24.0 && wakes {
+            s[241] = x+s[2]*0.55
+            s[242] = y+s[3]*0.55
+            s[243] = dt
+            s[112] = 48.0
+        }
+        return
+    }
+    s[243] += dt
+    if age>4.6 { s[243] = 0.0 }
+    let k = ease((age-0.82)/0.35)*ease((2.2-age)/0.7)
+    s[244] += (s[241]-a)*k
+    s[245] += (s[242]-h)*k
+    if age<2.0 {
+        if s[181]==0.0 && length(s[182]-s[244],s[183]-s[245])<12.0 {
+            s[243] = 2.3
+            if s[108]==18.0 && s[168]>0.0 { s[168] -= 21.0 }
+            s[112] = 49.0
+        } else if k>0.4 && length(s[244]-x,s[245]-y)<4.0 {
+            s[2] = -17.0
+            s[3] = 11.0
+            s[29] = 14.0
+            s[243] = 2.3
+            s[112] = 50.0
+        }
+    }
+}
+
+fn sounds(mut s:[f64], dt:f64) {
+    let x = s[0]
+    let y = s[1]
+    let stage = s[108]
+    if stage == 3.0 && s[43]>0.0 { driveFish(mut s,dt,165.0,68.0,235,false) }
+    else if stage == 8.0 { driveFish(mut s,dt,648.0,68.0,236,true) }
+    else if stage == 11.0 { driveFish(mut s,dt,762.0,44.0,237,false) }
+    else if stage == 13.0 { driveFish(mut s,dt,886.0,68.0,238,false) }
+    else { s[224] = 0.0 }
+    if stage == 5.0 { snare(mut s,dt,367.0,77.0) }
+    else if stage == 14.0 { snare(mut s,dt,1041.0,83.0) }
+    else if stage == 15.0 { snare(mut s,dt,1213.0,65.0) }
+    else if stage == 18.0 { snare(mut s,dt,1590.0,75.0) }
+    else { s[239] = 0.0 }
+}
+
+fn stone(x:f64,y:f64) -> bool {
+    let i:i32 = 0
+    while i < 14 {
+        let a = ledge(i,0)
+        if x<a { return false }
+        if x<ledge(i,1) && y>=ledge(i,2) && y<=ledge(i,3) { return true }
+        i += 1
+    }
+    false
+}
+fn ridges(mut s:[f64],x:f64,y:f64,r:f64) {
+    let i:i32 = 0
+    while i < 14 {
+        let a = ledge(i,0)
+        if x+r<a { return }
+        if x-r<ledge(i,1) { shelf(mut s,x,y,r,a,ledge(i,1),ledge(i,2),ledge(i,3)) }
+        i += 1
+    }
+}

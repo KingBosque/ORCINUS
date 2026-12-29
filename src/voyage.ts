@@ -573,7 +573,7 @@ export function landmarks(
   t: number,
   orca: OrcaDraw,
 ) {
-  coves(c, world.s, left, right, t, orca)
+  if (left < 208 && right > 166) screw(c, t)
   fishingGround(c, world, left, right, t)
   basin(c, world, orca)
   const { s, roof, floor } = world
@@ -584,6 +584,8 @@ export function landmarks(
   c.save()
   if (right > 820) farSea(c, world, left, right, orca)
   if (right > 682 && left < 850 && stage <= 12) iceShelf(c, s, left, right, t, orca)
+  coves(c, world, left, right, t, orca)
+  huntingWater(c, s, t, orca)
   if (left < 33 && age < 3) {
     wave(c, 15, 16, age * 6, '#ffebac9c')
     halo(c, 15, 13, 4, '#ffe7ab63')
@@ -970,9 +972,10 @@ function iceShelf(c: C, s: Float64Array, left: number, right: number, t: number,
 }
 
 // Sculpted organic stone monoliths & basalt arches replacing the ugly raw sawtooth rectangles!
-function coves(c: C, s: Float64Array, left: number, right: number, t: number, orca: OrcaDraw) {
+function coves(c: C, { s, ledges }: World, left: number, right: number, t: number, orca: OrcaDraw) {
   c.save()
   for (const [a, b, y, h] of [
+    ...ledges,
     [168, 201, 10, 22],
     [207, 224, 32, 6],
     [258, 294, 24, 10],
@@ -1020,7 +1023,23 @@ function coves(c: C, s: Float64Array, left: number, right: number, t: number, or
     c.closePath()
 
     const g = c.createLinearGradient(a, y, a, y + h)
-    if (deepStone) {
+    if (a === 1716) {
+      g.addColorStop(0, '#ffe5b8')
+      g.addColorStop(0.09, '#aa6477')
+      g.addColorStop(0.5, '#301432')
+      g.addColorStop(0.93, '#6e4162')
+      g.addColorStop(1, '#ffcd9b')
+    } else if (a > 720 && a < 800) {
+      g.addColorStop(0, '#adffff')
+      g.addColorStop(0.17, '#448faa')
+      g.addColorStop(0.78, '#114060')
+      g.addColorStop(1, '#66b0c3')
+    } else if (a >= 1030) {
+      g.addColorStop(0, '#bb8660')
+      g.addColorStop(0.1, '#482e43')
+      g.addColorStop(0.76, '#130f26')
+      g.addColorStop(1, '#784657')
+    } else if (deepStone) {
       g.addColorStop(0, '#2a4a58')
       g.addColorStop(0.18, '#132836')
       g.addColorStop(0.72, '#06111c')
@@ -1068,6 +1087,12 @@ function coves(c: C, s: Float64Array, left: number, right: number, t: number, or
     c.stroke()
     c.restore()
 
+    if (a === 1716) {
+      for (let i = 1719; i < 1763; i += 3) {
+        line(c, `M${i} 77.3l1.5 2.7-1.5 2.7-1.5-2.7Z`, '#ffc58175', 0.1)
+        dot(c, i, 80, 0.13 + 0.1 * sin(i - t * 5), '#ffe8ac')
+      }
+    }
     // Soft atmospheric fade pooling along the rock base (no straight dangling sticks!)
     if (deepStone) {
       for (let j = a + 3.0; j < b - 2.5; j += 4.2) {
@@ -1108,11 +1133,13 @@ function coves(c: C, s: Float64Array, left: number, right: number, t: number, or
       dot(c, 158, 39, 0.58, '#e88b3a')
     }
     const k = min(s[43], 6)
+    if (s[43] > 5) c.globalAlpha = sat(6 - s[43])
     c.save()
     c.translate(154 + 3 * k, 39 + sin(t * 2) - k * 0.66)
     c.rotate(0.13 * sin(t))
     seal(c)
     c.restore()
+    c.globalAlpha = 1
   }
   if (right > 325 && left < 416) {
     for (const [j, a, b, color] of [
@@ -1120,9 +1147,16 @@ function coves(c: C, s: Float64Array, left: number, right: number, t: number, or
       [45, 342, 72, '#75edff'],
       [46, 374, 101, '#ffca69'],
     ] as const) {
-      const rx = s[j] ? s[0] - 5 - (j - 44) * 3 : a + sin(t) * 1.2
-      const ry = s[j] ? s[1] + 2 * sin(t + j * 2) : b + sin(t * 1.7)
+      let rx = s[j] ? s[0] - 5 - (j - 44) * 3 : a + sin(t) * 1.2
+      let ry = s[j] ? s[1] + 2 * sin(t + j * 2) : b + sin(t * 1.7)
       c.save()
+      if (s[j]) {
+        // Compress the group in a shaft and fan out again in open water.
+        if (ry > 47 && ry < 63 && rx > 347 && rx < 379) rx = s[0] > 363 ? 379 : 347
+        if (ry > 75 && ry < 86 && rx > 358 && rx < 395)
+          rx = s[154] && Math.abs(s[0] - 380) < 7 ? 380 : s[0] > 376 ? 395 : 358
+        ry = Math.max(ry, 32)
+      }
       c.translate(rx, ry)
       const sc = s[j] ? 0.56 : 1
       c.scale(sc, sc)
@@ -1388,7 +1422,11 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
       for (let j = 0; j < 6; j++) {
         const b = a + j * 2.1 - 6,
           d = world.floor(b) - noise(j) * 10
-        path(c, `M${b - 2} 100L${b - 1} ${d}h2L${b + 2} 100Z`, '#181c2b')
+        path(
+          c,
+          `M${b - 2} ${world.floor(b)}L${b - 1} ${d}h2L${b + 2} ${world.floor(b)}Z`,
+          '#181c2b',
+        )
         halo(c, b, d, 7, red ? '#ff4f1bba' : '#43f6ed99')
       }
       for (let i = 0; i < 74; i++) {
@@ -1406,7 +1444,18 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
     tint.addColorStop(0.65, '#06153529')
     tint.addColorStop(1, '#e6ac7a74')
     c.fillStyle = tint
-    c.fillRect(a, 19, b - a, 140)
+    c.save()
+    c.beginPath()
+    c.moveTo(a, 19)
+    c.lineTo(b, 19)
+    for (let i = b; i >= a; i--) c.lineTo(i, world.floor(i))
+    c.closePath()
+    c.clip()
+    for (let i = a; i < b; i += 2) {
+      c.globalAlpha = sat((i - 1060) / 24) * sat((1880 - i) / 24)
+      c.fillRect(i, 19, 2.03, 105)
+    }
+    c.restore()
     c.fillStyle = '#071427'
     c.fillRect(a, -50, b - a, 69)
     for (let i = Math.floor(a); i < b; i++) {
@@ -1458,6 +1507,9 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
       const gap = a === 1292 ? s[S.RibGap] : 106 - s[S.RibGap]
       for (const sign of [-1, 1]) {
         c.save()
+        c.beginPath()
+        c.rect(a - 20, 19, 40, 59)
+        c.clip()
         c.translate(a, gap + sign * 9.25)
         c.scale(1, sign)
         path(c, 'M0 0Q-12 16 -6 80H9Q-6 27 0 0', '#172031')
@@ -1523,7 +1575,7 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
       whale(x - 6, y + 3, 0.94, 1, 3)
     }
   }
-  if (right > 1660 && left < 1840) aquarium(c, s, t, whale)
+  if (right > 1660 && left < 1840) aquarium(c, s, t, world.floor, whale)
   if (right > 1800 && stage >= 20) {
     const exit = s[S.PassageTime]
     for (let i = 0; i < 5; i++) {
@@ -1568,6 +1620,7 @@ function aquarium(
   c: C,
   s: Float64Array,
   t: number,
+  bed: World['floor'],
   whale: (x: number, y: number, k: number, f?: number, v?: number) => void,
 ) {
   const phase = s[S.Witness],
@@ -1580,7 +1633,12 @@ function aquarium(
   night.addColorStop(0.4, '#1d1131d1')
   night.addColorStop(1, '#230e2de5')
   c.fillStyle = night
-  c.fillRect(1668, 19, 158, 82)
+  c.beginPath()
+  c.moveTo(1668, 19)
+  c.lineTo(1826, 19)
+  for (let i = 1826; i >= 1668; i--) c.lineTo(i, bed(i))
+  c.closePath()
+  c.fill()
   for (let i = 0; i < 150; i++)
     dot(c, 1682 + noise(i) * 136, 20 + noise(i + 41) * 71, noise(i + 14) * 0.17, '#ffe7bf')
   for (let i = 0; i < 13; i++) {
@@ -1786,4 +1844,171 @@ function basin(c: C, world: World, orca: OrcaDraw) {
   if (s[190] > 0 || s[200] > 0) halo(c, 4, 0, 3, '#ff743bbd')
   if (s[191] > 0 || s[16] < 1) wave(c, 0, 0, 6, '#fdf6b579', 0.12)
   c.restore()
+}
+
+// A dense moving silhouette at a distance, individually flashing fish on approach.
+function ball(
+  c: C,
+  x: number,
+  y: number,
+  t: number,
+  face: number,
+  ghost: boolean,
+  stun: number,
+  age: number,
+) {
+  if (age > 1.4) return
+  c.save()
+  c.translate(x, y)
+  c.scale(face, 1)
+  c.globalAlpha = sat(1 - age / 1.4)
+  const hue = ghost ? '#83fafa' : stun > 0 ? '#ffb353' : '#ffe2a7'
+  halo(c, 0, 0, 8, hue + '59')
+  for (let i = 0; i < 62; i++) {
+    const f = noise(i),
+      u = t * (stun > 0 ? 0.3 : 1.8) + i * 4.5
+    c.save()
+    const r = (0.35 + f) * (1 + age * 4)
+    c.translate(r * 3.4 * sin(u), r * (1.65 * cos(u) + sin(i * 7 + t) * 0.4))
+    c.rotate(stun > 0 ? u * 0.5 : 0.25 * sin(u * 3))
+    c.scale(0.65 + 0.45 * f, 0.76)
+    path(
+      c,
+      'M.82 0Q.36 -.39 -.57 0L-.98 -.29L-.91 .24L-.57 .02Q.36 .43 .82 0',
+      cos(u) > 0 ? hue : ghost ? '#56a4c6' : '#4898ae',
+    )
+    line(c, 'M-.51 0Q.22 -.03 .67 .02', '#fffbe6', 0.06)
+    dot(c, 0.52, -0.045, 0.055, '#102844')
+    c.restore()
+  }
+  if (stun > 0) wave(c, 0, 0, 4 + 0.3 * sin(10 * t), hue, 0.1)
+  c.restore()
+}
+function huntingWater(c: C, s: Float64Array, t: number, orca: OrcaDraw) {
+  const a = s[224],
+    x = s[0],
+    y = s[1],
+    stage = s[108]
+  c.save()
+  if (a && abs(x - a - 14) < 53) {
+    const ghost = stage === 8
+    const px = s[230],
+      py = s[231]
+    const face = px > s[225] ? -1 : 1
+    if (stage === 3 && s[43]) {
+      c.save()
+      c.translate(px, py)
+      c.scale(face, 1)
+      c.rotate(0.2 * sin(t * 2))
+      seal(c)
+      c.restore()
+    } else if (stage !== 11 && stage !== 3)
+      orca(c, px, py, 0.86, face, 0.12 * sin(t * 3), t * 4, 0.65, 0, 0, 0.4, ghost ? 3 : 1)
+    if (s[232] > 0 && !s[234]) wave(c, px, py, (t * 5) % 6, '#ffdf89aa', 0.095)
+    ball(c, s[225], s[226], t, s[227] < 0 ? -1 : 1, ghost, s[229], s[234])
+    if (!s[234] && s[16] < 1.7)
+      wave(c, s[225], s[226], 3 + s[16] * 5, ghost ? '#8dffff' : '#ffe7a2', 0.14)
+    if (!s[234] && s[16] < 2) {
+      const edge = a + 1
+      for (let i = 0; i < 12; i++) dot(c, edge - 4 + sin(i), s[226] - i * 2, 0.17, '#ffeba8aa')
+    }
+  }
+  if (stage === 13 && s[237] && s[178] > 0 && s[178] < 3) {
+    const d = s[178]
+    orca(c, 909 + 5 * d, 30 - 6 * d, 0.56, 1, -0.8, t * 6, 0.8, 0, 0, 0.4, 2)
+    wave(c, 909, 30, d * 6, '#ffe5a383', 0.12)
+  }
+  // A rooted colony, luminous vesicles and a single striking proboscis.
+  if (s[239] && abs(x - s[239]) < 53) {
+    const bx = s[239],
+      by = s[240],
+      q = s[243],
+      u = s[244] - bx,
+      v = s[245] - by
+    const hot = q > 0 && q < 2.2
+    const tint =
+      stage === 14 ? '#ff8651' : stage === 15 ? '#89ecff' : stage === 18 ? '#e4bcff' : '#ffca7c'
+    const ink = hot ? '#ff7242' : tint
+    c.save()
+    c.translate(bx, by)
+    halo(c, 0, -2, 11, ink + '45')
+    for (let i = -14; i <= 14; i++) {
+      const z = i * 0.53,
+        w = z + sin(i + t) * 1.4,
+        h = (1 + noise(i) * 3.7) * (hot ? 0.54 : 1)
+      line(c, `M${z} .3q${sin(t + i)} -2 ${w - z} ${-h}`, '#ad4b56', 0.23)
+      dot(c, w, -h, 0.13 + noise(i) * 0.13, ink)
+    }
+    if (q > 0 && q < 0.84) {
+      const ax = s[241] - bx,
+        ay = s[242] - by
+      line(c, `M0 0L${ax} ${ay}`, '#ff895d99', 0.095)
+      wave(c, ax, ay, 5 - q * 4, '#ff9f73', 0.16)
+    }
+    for (let i = -2; i <= 2; i++) {
+      const d = `M${i} 0Q${u * 0.4 + i * 2} ${v * 0.36 - 4} ${u + i * 0.48} ${v - 1}`
+      line(c, d, '#5b263d', 0.81)
+      line(c, d, ink, 0.13)
+    }
+    c.translate(u, v - 1)
+    halo(c, 0, 0, 4, ink + '88')
+    for (let i = 0; i < 11; i++) {
+      c.rotate(tau / 11)
+      path(c, 'M-.6 0Q-1.1 -1.2 0 -2.2Q-.3 -1 .6 0', ink)
+    }
+    dot(c, 0, 0, 1.12, '#300f26')
+    dot(c, 0, 0, 0.46, ink)
+    c.restore()
+  }
+  if (stage === 16 && x > 1230 && x < 1400) {
+    const tow = s[236] && s[16] < 2.7
+    for (let i = 0; i < 78; i++) {
+      const z = 1260 + ((((i * 11.4 + (tow ? t : -t) * 17) % 114) + 114) % 114),
+        h = 87 + noise(i) * 15
+      line(c, `M${z} ${h}l${tow ? 3 : -3} .24`, tow ? '#65ffff94' : '#ffdc9c70', 0.1)
+    }
+    if (s[236] && y > 74) ball(c, x + 6, 95, t, tow ? 1 : -1, true, 0, 0)
+  }
+  if (stage === 19 && y > 80 && s[20] < 2 && x > 1716 && x < 1765) {
+    c.globalAlpha = sat(1 - s[20] / 2)
+    orca(c, x, 67, 0.9, -1, 0, t * 4, 0.38, 0, 0, 0.3, 3)
+    wave(c, x, 67, s[20] * 8, '#ffe097', 0.19)
+  }
+  c.restore()
+}
+
+// Behind the swimming plane: the screw and shaft of the second wreck.
+function screw(c: C, t: number) {
+  c.save()
+  c.translate(179, 71)
+  c.globalAlpha = 0.66
+  path(c, 'M-1 -2L29 -8L28 -3L0 2Z', '#12212e')
+  c.scale(0.67, 1)
+  c.rotate(0.17 * t)
+  for (let i = 0; i < 4; i++) {
+    c.rotate(PI / 2)
+    const blade = 'M-1.3 0C-1 -5 -8 -10 -3 -13C4 -16 8 -11 6 -7Q4 -2 1 0Z'
+    const g = c.createLinearGradient(-5, -10, 5, -6)
+    g.addColorStop(0, '#a27850')
+    g.addColorStop(0.18, '#624c3d')
+    g.addColorStop(0.85, '#233641')
+    g.addColorStop(1, '#465853')
+    path(c, blade, g)
+    line(c, blade, '#c6976280', 0.12)
+  }
+  dot(c, 0, 0, 2.3, '#84563b')
+  dot(c, 0, 0, 1.76, '#362f2a')
+  for (let i = 0; i < 10; i++)
+    dot(c, 2 * cos((i * tau) / 10), 2 * sin((i * tau) / 10), 0.12, '#c7aa80')
+  c.restore()
+  for (let j = 0; j < 3; j++) {
+    const a = 169 + j * 10
+    for (let i = 0; i < 8 + j * 3; i++) {
+      c.save()
+      c.translate(a + sin(t * 0.52 + j) * i * 0.12, 56 + i * 0.63)
+      c.scale(i % 2 ? 0.31 : 0.47, 1)
+      wave(c, 0, 0, 0.48, '#8e806eaa', 0.13)
+      c.restore()
+    }
+  }
 }

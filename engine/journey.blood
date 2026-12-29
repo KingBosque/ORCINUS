@@ -243,6 +243,12 @@ fn pursuit(mut s: [f64], dt: f64) {
             s[108] = 7.0
             s[112] = 6.0
             s[125] = 0.0
+        } else if stone(s[116],s[117]) {
+            s[118] = 4.0
+            s[144] = 499.0
+            s[119] = 0.0
+            s[112] = 11.0
+            s[29] = 13.0
         } else if s[119] > 2.2 || s[117] < roof(s[116])+2.0 || s[117] > bed(s[116])-2.0 {
             s[118] = 3.0
             s[119] = 0.0
@@ -279,6 +285,7 @@ fn homeward(mut s: [f64], dt: f64) {
         // Scout ahead, wait for the whale, then answer a call by tapping the ice.
         let target = std.f64.clamp(x+8.0,716.0,753.0)
         if s[20] == 0.0 && s[148] == 0.0 && x > 728.0 { s[148] = -1.0 }
+        if s[235]>0.0 && x>716.0 && s[148]==0.0 { s[148] = -1.0 }
         if s[148] != 0.0 { target = 753.0 }
         s[146] += dt*std.f64.clamp((target-s[146])*3.0,-13.0,13.0)
         let depth = 12.0+std.f64.sin(s[8]*3.0)
@@ -306,6 +313,25 @@ fn homeward(mut s: [f64], dt: f64) {
             if s[130] < 13.0 && s[129] < 762.0 { tx = 759.0 }
             if s[129] >= 796.0 && tx > 796.0 { tx = std.f64.max(tx,800.0) }
         }
+    }
+    // Commit to a side of the submerged ice. Regroup at the nearer mouth.
+    if stage == 11.0 {
+        if s[129]<764.0 || s[129]>795.0 {
+            if s[1]>32.0 { s[247] = 1.0 }
+            if s[1]<24.0 { s[247] = 0.0 }
+            if (s[247]>0.0 && s[130]<36.0) || (s[247]==0.0 && s[130]>21.0) {
+                tx = 761.0
+                if s[129]>795.0 { tx = 798.0 }
+            }
+        }
+        if s[247]>0.0 {
+            ty = std.f64.max(37.0,ty)
+            if s[129]>764.0 && s[129]<796.0 && s[1]<25.0 {
+                tx = 760.0
+                if x>779.0 { tx = 799.0 }
+            }
+        } else { ty = std.f64.min(ty,20.0) }
+        ty = std.f64.min(ty,bed(s[129])-3.0)
     }
     s[131] = std.f64.clamp((tx-s[129])*1.6,-9.5,9.5)
     s[129] += dt*s[131]

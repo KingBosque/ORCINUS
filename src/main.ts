@@ -85,6 +85,7 @@ async function start() {
     el('thumb').style.transform = ''
   }
   const key = 'orcinus.v2.passage'
+  let haunts = 0
   let freed = false
   let giant = false
   let bluefin = false
@@ -102,6 +103,7 @@ async function start() {
   try {
     if (!sample) {
       spiral = Number(localStorage.getItem(key + '.spiral'))
+      haunts = Number(localStorage.getItem(key + '.haunts')) & 31
       freed = localStorage.getItem(key + '.freed') === '1'
       giant = localStorage.getItem(key + '.giant') === '1'
       bluefin = localStorage.getItem(key + '.bluefin') === '1'
@@ -178,6 +180,8 @@ async function start() {
     gate = out = point > 0
     answered = point > 1
     world.resume(point)
+    for (let i = 0; i < 4; i++) if (point >= [3, 8, 11, 13][i]) s[235 + i] = (haunts >> i) & 1
+    if (point >= 17 && haunts & 16) s[246] = 1
     if (point >= 18 && freed) s[207] = 1
     if (point >= 13 && giant) s[S.Giant] = 20
     if (point >= 3 && bluefin) s[150] = 1
@@ -217,10 +221,12 @@ async function start() {
     rescued = false
     bluefin = false
     giant = false
+    haunts = 0
     freed = false
     rememberSpiral(0)
     saved = 0
     try {
+      localStorage.removeItem(key + '.haunts')
       localStorage.removeItem(key + '.freed')
       localStorage.removeItem(key + '.giant')
       localStorage.removeItem(key + '.bluefin')
@@ -360,6 +366,13 @@ async function start() {
       giant = true
       try {
         if (!sample) localStorage.setItem(key + '.giant', '1')
+      } catch {}
+    }
+    if (s[S.Cue] === 46 || s[S.Cue] === 47 || s[S.Cue] === 52) {
+      if (s[246]) haunts |= 16
+      for (let i = 0; i < 4; i++) if (s[235 + i]) haunts |= 1 << i
+      try {
+        if (!sample) localStorage.setItem(key + '.haunts', String(haunts))
       } catch {}
     }
     const notice = shoreCues[s[S.Cue]]

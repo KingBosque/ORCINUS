@@ -7,6 +7,16 @@ Save the HTML file and open it in a modern browser. The whole game runs offline.
 
 Alternatively run `npm start` with Node installed and open http://127.0.0.1:4173/ in a browser. This serves the checked-in HTML on this computer only.
 
+## Adventure Pass · Under the current
+
+Try **Campaign** from the pen, or replay **The Broken Coast**. After cutting the seal loose, follow it down the west side of the wreck. Watch which side of the fish it takes when you call. You can hunt together or surge past and tap brake to stun the school.
+
+![Beneath the wreck](docs/holdfast.jpg)
+
+Look for a second path below the migration, a hunting ground under the ice and a reflection below the final prison. These are optional detours. The original controls, Whale Fall and ending remain in the journey.
+
+[Deep routes, consequences and verification](docs/ADVENTURE.md) · [Previous playable build](https://github.com/KingBosque/ORCINUS/raw/6dd107cbd8a9f2188d4e287a8f6a7173f93dc636/build/ORCINUS.html)
+
 ## The hunt below
 
 A call from below the whale fall now leads to a feeding ground under two overlapping ledges. Watch the shark and squid before committing. **Surge, then tap brake** to strike with the flukes. The same maneuver can buy room in later pursuits. Ping to see nearby terrain returns. The Perfect Bay has a second way out.
@@ -110,6 +120,6 @@ node tools/performance.mjs
 node tools/score.mjs
 ```
 
-The comparison builds three temporary controller variants. Inspection replays a keyboard route, **refreshing the feeding ground and bay captures** in `docs/`. Use `npm run inspect -- --check` for a replay without changing screenshots. Input checks emulate a gamepad and touchscreen. The frame sampler runs both detail settings in headless Chromium.
+The comparison builds three temporary controller variants. Inspection replays a keyboard route, **refreshing the deep route captures** in `docs/`. Use `npm run inspect -- --check` for a replay without changing screenshots. Input checks emulate a gamepad and touchscreen. The frame sampler runs both detail settings in headless Chromium.
 
-The simulation source is in [engine](engine). The adapter and named state slots are in [src/sim.ts](src/sim.ts). The new hunt and acoustic fan live in [reef.blood](engine/reef.blood). Other encounters live in [journey.blood](engine/journey.blood) and [shore.blood](engine/shore.blood). Presentation is split across [animal](src/orca.ts), [scene](src/scene.ts), [landmarks and creatures](src/voyage.ts), [audio](src/audio.ts) and [input and menus](src/main.ts). The art was created for ORCINUS. The backdrop paintings were generated with OpenAI image generation. The orca mesh, other animal drawings, logo, kelp, light, particles and sound effects are authored in code.
+The simulation source is in [engine](engine). The adapter and named state slots are in [src/sim.ts](src/sim.ts). The new hunt and acoustic fan live in [reef.blood](engine/reef.blood). Shared ledges, hunting partners and feeding arms live in [sounds.blood](engine/sounds.blood). Other encounters live in [journey.blood](engine/journey.blood) and [shore.blood](engine/shore.blood). Presentation is split across [animal](src/orca.ts), [scene](src/scene.ts), [landmarks and creatures](src/voyage.ts), [audio](src/audio.ts) and [input and menus](src/main.ts). The art was created for ORCINUS. The backdrop paintings were generated with OpenAI image generation. The orca mesh, other animal drawings, logo, kelp, light, particles and sound effects are authored in code.

@@ -27,6 +27,33 @@ export function bearing(s: Float64Array) {
   const x = s[0],
     y = s[1],
     stage = s[S.Stage]
+  if (s[224] && x > s[224] - 10 && x < s[224] + 38 && y > s[226] - 12 && !s[234]) {
+    if (stage === 11 && !s[247]) return 'Lead the calf down the west side of the ice'
+    if (s[229] > 0) return 'Turn back through the stunned fish'
+    if (stage === 8) return 'Echo to draw the pale school toward the singer'
+    if (stage === 11) return 'Drive them back to the calf or surge and brake beside them'
+    return s[232] > 0
+      ? 'Drive the shoal toward your hunting partner'
+      : 'Call to close the far side or brake hard beside the fish'
+  }
+  if (stage === 3 && x < 166 && y > 34 && s[43])
+    return 'Dive beside the seal or take the current east'
+  if (stage === 8 && x < 650) return 'Follow the pod or dive below the reef for pale fish'
+  if (stage === 11 && x < 767)
+    return 'Lead the calf under the low ridge to hunt or swim over it together'
+  if (stage === 13 && s[237] && !s[S.Giant] && x > 888) return 'Call the young hunter to the line'
+  if (stage === 13 && y > 36 && x < 891) return 'Dive beneath the net reef to hunt with the pod'
+  if (stage === 14 && y > 69 && x < 1030)
+    return 'Wait for the arm to strike or swim beneath its bed'
+  if (stage === 15 && s[S.SingerFree] && x < 1229)
+    return 'Hide beneath the ribs or outrun the Borrower'
+  if (stage === 16 && y > 80 && x < 1364)
+    return s[236]
+      ? 'Echo to draw the school through the undertow'
+      : 'The current runs west. Rise west of the ribs.'
+  if (stage === 16 && x < 1274 && s[236])
+    return 'Dive under both ribs with the pale school or ride the gaps'
+  if (stage === 19 && !s[170] && y > 78) return 'Call from below the prison as the gaze narrows'
   if (stage === 0) return 'Swim right toward the gate'
   if (stage === 1) return 'Answer the wild orca with a call'
   if (stage === 2) {
@@ -111,6 +138,7 @@ export function bearing(s: Float64Array) {
         return 'Find the great spiral at the depth of the amber seam'
       return 'Ping from behind to drive the spiral through the amber'
     }
+    if (y > 61 && x < 528) return 'Draw the charge into the stone. Rise around either end.'
     if (x < 490) return 'Follow the spiral shells east'
     if (s[S.Hunt] === 1) return 'Dodge or surge head-on into its jaws'
     if (s[S.Hunt] === 2) return ''
@@ -185,6 +213,8 @@ export function bearing(s: Float64Array) {
     return 'Dive below the last arch and race the tide'
   }
   if (stage === 19) {
+    if (s[S.Witness] === 0 && x < 1716 && y > 54)
+      return 'Draw the gaze or dive beneath the mirrored floor'
     if (s[S.Witness] === 0)
       return s[S.GazeTime] > 2.8
         ? 'Leave the line before it freezes'
@@ -203,6 +233,13 @@ export function bearing(s: Float64Array) {
 export const shoreCues: Record<number, string> = {
   43: 'The fluke strike buys you a turn',
   44: 'The glass recoils',
+  45: 'The school reels. Turn through it.',
+  46: 'Silver scales in the water. A voice answers.',
+  47: 'The school dissolves into the song',
+  48: 'The arm coils. Change course.',
+  49: 'The tendril recoils',
+  50: 'Slip beneath it or draw its strike',
+  52: 'Time stretches on the far side of the ribs',
   38: 'The shark rolls away. Call to the hunter below.',
   39: 'Give the shark room or brake hard at speed to strike',
   40: 'Two calls in the dark. Follow her to the bones.',

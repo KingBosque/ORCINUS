@@ -21,6 +21,7 @@ type Sea = {
     call: number,
   ): void
   reset(ptr: number, len: number): void
+  ledge(i: number, field: number): number
   floor_at(x: number): number
   roof_at(x: number): number
   resume(p: number, len: number, stage: number): void
@@ -154,6 +155,11 @@ export function simulation(wasm: BufferSource) {
     api.resume(p, 256, stage)
     accumulator = 0
   }
-  return { s, reset, advance, resume, floor: api.floor_at, roof: api.roof_at }
+  const ledges: number[][] = []
+  for (let i = 0; api.ledge(i, 0) >= 0; i++) {
+    const [a, b, y, h] = [0, 1, 2, 3].map((j) => api.ledge(i, j))
+    ledges.push([a, b, y, h - y])
+  }
+  return { ledges, s, reset, advance, resume, floor: api.floor_at, roof: api.roof_at }
 }
 export type World = ReturnType<typeof simulation>

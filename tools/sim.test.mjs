@@ -140,7 +140,7 @@ test('slow ascent stops under thin ice, an upward strike opens it', () => {
   assert.equal(s[108], 9)
   assert.ok(s[1] >= 3)
   go(155, 0, 1, 1)
-  go(170, 0, -1, 1)
+  go(270, 0, -1, 1) // deeper run-up now that the basin floor drops away
   assert.equal(s[108], 10)
   assert.ok(s[130] < 7)
 })
@@ -290,6 +290,7 @@ test('the upper voice strikes back and only the lower one opens the way', () => 
   assert.equal(s[162], 1)
   go(420, 0, 0, 0, 1)
   assert.equal(s[164], 0)
+  go(140, 0, 1) // take the quiet lower arch
   go(1700, 1)
   assert.equal(s[108], 16)
 })
@@ -429,4 +430,94 @@ test('freeing the repeating hunt steadies the seam and prolongs its echo', () =>
     assert.equal(s[177] > 5, !!freed)
     assert.ok(Math.abs(s[173] - 39) < (freed ? 3.1 : 8.1))
   }
+})
+test('deep route through four hunts, undertow and reflected call', () => {
+  const g = game()
+  const actions = route(g, false, true, true, true)
+  assert.deepEqual([...g.s.slice(235, 239)], [1, 1, 1, 1])
+  console.log('Deep journey seconds', actions.length / 10)
+})
+test('the new ledges stop both returning pulses and the swimming body', () => {
+  const g = game()
+  assert.equal(g.ledges.length, 14)
+  for (const [a, b, top, h] of g.ledges) {
+    assert.ok(b > a && h > 0)
+    assert.ok(g.floor((a + b) / 2) > top + h, 'floor clearance ' + a)
+  }
+  g.resume(19)
+  g.s[0] = 1735
+  g.s[1] = 68
+  g.go(1, 0, 1, 1, 0, undefined, true)
+  assert.ok(g.s[212] >= 9 && g.s[212] < 10)
+  g.go(220, 0, 1, 1)
+  assert.ok(g.s[1] < 77)
+})
+test('the same ping reverses the pale school but living fish flee', () => {
+  for (const stage of [3, 8]) {
+    const g = game()
+    g.resume(stage)
+    g.s[43] = 7
+    g.s[0] = stage === 3 ? 171 : 654
+    g.s[1] = 68
+    g.go(18, 0, 0, 0, 1, undefined, true)
+    assert.ok(stage === 3 ? g.s[227] > 0 : g.s[227] < 0)
+  }
+})
+test('the colony commits to a disturbance, misses a dodge and recoils from flukes', () => {
+  for (const response of ['wait', 'evade', 'strike']) {
+    const { s, go, resume } = game()
+    resume(5)
+    s[0] = 367
+    s[1] = 69
+    go(1, 0, 0, 0, 1, undefined, false, true)
+    assert.equal(s[112], 48)
+    if (response === 'strike') {
+      s[2] = 13
+      go(1, 1)
+      go(1, 0, 0, 0, 1)
+      assert.equal(s[112], 49)
+    }
+    let hit = false
+    go(184, response === 'evade' ? 1 : 0, 0, 1, 0, () => {
+      if (s[112] === 50) hit = true
+    })
+    assert.equal(hit, response === 'wait')
+  }
+})
+test('shelter alone cannot open the cage, a timed reflection can', () => {
+  for (const call of [false, true]) {
+    const { s, go, resume } = game()
+    resume(19)
+    s[0] = 1730
+    s[1] = 95
+    s[171] = 2
+    go(1, 0, 0, 0, 1, undefined, false, call)
+    go(280, 0, 0, 0, 1)
+    assert.equal(s[170], +call)
+  }
+})
+test('without the pale hunt a surge stalls in the undertow', () => {
+  for (const tow of [0, 1]) {
+    const { s, go, resume } = game()
+    resume(16)
+    s[0] = 1280
+    s[1] = 94
+    s[236] = tow
+    go(180, 1, 0, 1, 0, undefined, true)
+    assert.ok(tow ? s[0] > 1296 : s[0] < 1280)
+  }
+})
+test('an armored charge into the submerged spine exposes the spiral', () => {
+  const { s, go, resume } = game()
+  resume(6)
+  s[0] = 535
+  s[1] = 73
+  s[116] = 493
+  s[117] = 51
+  s[118] = 2
+  s[122] = 28
+  s[123] = 16
+  go(30)
+  assert.equal(s[118], 4)
+  assert.equal(s[144], 499)
 })

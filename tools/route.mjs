@@ -1,6 +1,6 @@
 // Drive using only directional buttons and actions. No writes to engine state.
 import assert from 'node:assert/strict'
-export function route(g, upper = false, counter = false, kelp = false) {
+export function route(g, upper = false, counter = false, kelp = false, deep = false) {
   const { s } = g
   const actions = []
   function drive(k, shot = '') {
@@ -100,6 +100,27 @@ export function route(g, upper = false, counter = false, kelp = false) {
     )
     hold(6)
   }
+  function feed(mark, shot) {
+    drive(mark === 236 ? 'EB' : 'QB', shot)
+    for (let j = 0; j < 5 && !s[mark]; j++) {
+      until(
+        () =>
+          s[mark] ||
+          Math.hypot(s[225] - s[0], s[226] - s[1]) < 6 ||
+          s[0] >= s[224] + 28 ||
+          s[0] <= s[224] - 9,
+        () =>
+          (s[225] > s[0] ? 'R+' : 'L+') +
+          (s[226] > s[1] + 1 ? 'D' : s[226] < s[1] - 1 ? 'U' : '') +
+          (mark === 236 ? 'E' : ''),
+        55,
+      )
+      drive('B')
+      go(s[225], s[226])
+      if (!s[mark]) drive('QB')
+    }
+    assert.ok(s[mark], 'feed ' + mark + ' ' + [s[0], s[1], s[225], s[226], s[229], s[130], s[247]])
+  }
   if (upper) {
     east(162, 22)
     until(() => s[1] < 5, 'RU+')
@@ -113,6 +134,12 @@ export function route(g, upper = false, counter = false, kelp = false) {
       () => (s[0] < 155 ? 'RD+' : 'D+'),
     )
     drive('B', 'seal')
+    if (deep) {
+      go(159, 68)
+      feed(235, 'holdfast')
+      go(201, 68)
+      go(201, 44)
+    }
     east(222, 44)
     east(235, 29)
   }
@@ -164,6 +191,7 @@ export function route(g, upper = false, counter = false, kelp = false) {
     go(350, 69)
   }
   go(384, 68)
+  drive('B', 'coral')
   hold(20)
   drive('EB')
   hold(23)
@@ -246,6 +274,12 @@ export function route(g, upper = false, counter = false, kelp = false) {
   drive('B', 'migration')
   assert.equal(s[108], 8)
   east(641, 42)
+  if (deep) {
+    go(642, 68)
+    feed(236, 'pale')
+    go(683, 68)
+    go(684, 25)
+  }
   east(708, 16, 'ice')
   if (counter) {
     east(737, 15)
@@ -264,7 +298,13 @@ export function route(g, upper = false, counter = false, kelp = false) {
   drive('QB')
   hold(5)
   assert.equal(s[108], 11)
-  east(781, 17, 'escort')
+  if (deep) {
+    go(756, 44)
+    hold(50)
+    feed(237, 'lesson')
+    go(799, 43)
+    go(803, 17)
+  } else east(781, 17, 'escort')
   east(816, 17)
   until(() => s[1] < 0.6, 'U')
   until(() => s[108] === 12, 'B')
@@ -278,8 +318,15 @@ export function route(g, upper = false, counter = false, kelp = false) {
   until(() => !s[7], 'B')
   east(884, 10, 'crossing-pod')
   if (kelp) {
+    if (deep) {
+      go(882, 68)
+      feed(238, 'netreef')
+      go(885, 69)
+      go(884, 18)
+    }
     go(909, 18)
     drive('B', 'tether')
+    if (deep) drive('QB')
     until(() => s[178], 'D+', 22)
     go(902, 12)
     until(() => s[7], 'RU+')
@@ -294,7 +341,10 @@ export function route(g, upper = false, counter = false, kelp = false) {
   go(1009, 12)
   go(1021, 76)
   drive('B', 'vents')
-  east(1067, 76)
+  if (deep) {
+    go(1023, 98)
+    east(1068, 98, 'flue')
+  } else east(1067, 76)
   go(1071, 39)
   east(1137, 45)
   drive('EB')
@@ -302,18 +352,32 @@ export function route(g, upper = false, counter = false, kelp = false) {
   drive('B', 'voices')
   go(1160, 72)
   drive('QB')
-  east(1252, 55)
-  for (const at of [1292, 1344]) {
-    go(at - 17, 53)
-    drive('EB')
-    const gap = () => (at === 1292 ? s[163] : 106 - s[163])
-    until(
-      () => s[0] > at + 5,
-      () =>
-        'R+' + (s[1] + s[3] * 0.21 > gap() + 1 ? 'U' : s[1] + s[3] * 0.21 < gap() - 1 ? 'D' : ''),
-    )
-    drive('R+', at === 1292 ? 'mountain' : '')
+  if (deep) {
+    go(1186, 82)
+    east(1235, 82, 'refuge')
   }
+  east(1252, 55)
+  if (deep) {
+    go(1265, 95)
+    until(
+      () => s[0] > 1370,
+      () => 'R+' + (s[16] > 2 ? 'E' : '') + (s[1] < 93 ? 'D' : ''),
+    )
+    drive('EB', 'undertow')
+    assert.ok(s[246])
+    go(1375, 55)
+  } else
+    for (const at of [1292, 1344]) {
+      go(at - 17, 53)
+      drive('EB')
+      const gap = () => (at === 1292 ? s[163] : 106 - s[163])
+      until(
+        () => s[0] > at + 5,
+        () =>
+          'R+' + (s[1] + s[3] * 0.21 > gap() + 1 ? 'U' : s[1] + s[3] * 0.21 < gap() - 1 ? 'D' : ''),
+      )
+      drive('R+', at === 1292 ? 'mountain' : '')
+    }
   go(1477, 56)
   drive('B', 'paradise')
   until(() => s[167], 'R+')
@@ -338,6 +402,19 @@ export function route(g, upper = false, counter = false, kelp = false) {
   go(1586, 38)
   east(1628, 38)
   go(1637, 68)
+  if (deep) {
+    go(1705, 94)
+    go(1730, 94)
+    until(() => s[171] < 1, 'B')
+    until(() => s[171] > 2, 'B')
+    drive('QB')
+    hold(6)
+    drive('B', 'mirror')
+    hold(19)
+    assert.equal(s[170], 1)
+    go(1706, 94)
+    go(1706, 67)
+  }
   east(1725, 67)
   go(1730, 67)
   until(() => s[171] < 1, 'B')
