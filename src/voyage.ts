@@ -57,8 +57,12 @@ function hull(c: C, x: number, y: number, t: number) {
   g.addColorStop(0.84, '#243c44')
   g.addColorStop(1, '#5d392a')
   c.beginPath()
-  c.moveTo(-0.4, -40)
-  c.lineTo(18.4, -40)
+  c.moveTo(-0.4, -y - 1)
+  c.lineTo(3.2, -y - 1.6)
+  c.lineTo(4.7, -y - 4)
+  c.lineTo(12, -y - 3.7)
+  c.lineTo(13, -y - 2)
+  c.lineTo(18.4, -y - 0.6)
   c.lineTo(18.1, -2.5)
   c.quadraticCurveTo(17.8, 0.2, 15.2, 0.3)
   c.lineTo(2.4, 0.3)
@@ -66,6 +70,9 @@ function hull(c: C, x: number, y: number, t: number) {
   c.closePath()
   c.fillStyle = g
   c.fill()
+  line(c, `M5 ${-y - 3}h6M8 ${-y - 3}v-6l-4 5`, '#456074', 0.19)
+  for (let j = 0; j < 4; j++)
+    dot(c, 5.5 + j * 1.36, -y - 2.4, 0.23, j === 2 ? '#ffd592' : '#1b3845')
   // Soft steel plate seams and weathered rust streaks
   for (let j = 0; j < 6; j++) {
     const a = j * 3
@@ -305,6 +312,12 @@ function migrant(c: C, x: number, y: number, k: number, t: number) {
 
 // Iridescent, chambered logarithmic nautilus / ammonite with waving translucent arms.
 function ammonite(c: C, x: number, y: number, size: number, t: number) {
+  const m = c.getTransform()
+  const a = x * m.a + m.e,
+    b = y * m.d + m.f,
+    r = size * 3 * Math.abs(m.a)
+  if (!m.b && !m.c && (a < -r || b < -r || a > c.canvas.width + r || b > c.canvas.height + r))
+    return
   c.save()
   c.translate(x, y)
   c.scale(size, size)
@@ -343,6 +356,18 @@ function ammonite(c: C, x: number, y: number, size: number, t: number) {
   dot(c, 0.85, 0.14, 0.12, '#0f0c18')
   dot(c, 0.89, 0.1, 0.04, '#ffeac4')
 
+  shell ??= makeShell()
+  c.drawImage(shell, -1.1, -1.1, 2.2, 2.2)
+  c.restore()
+}
+
+let shell: HTMLCanvasElement | undefined
+function makeShell() {
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = 352
+  const c = tile.getContext('2d')!
+  c.setTransform(160, 0, 0, 160, 176, 176)
+  c.lineCap = 'round'
   // Shaded pearlescent shell disc
   const shellGrad = c.createRadialGradient(-0.26, -0.32, 0.08, 0.05, 0.05, 1.08)
   shellGrad.addColorStop(0, '#fff0d0')
@@ -401,7 +426,7 @@ function ammonite(c: C, x: number, y: number, size: number, t: number) {
   c.beginPath()
   c.arc(-0.08, -0.06, 0.78, -PI * 0.85, -PI * 0.28)
   c.stroke()
-  c.restore()
+  return tile
 }
 
 // Fearsome, monumental armored Dunkleosteus-leviathan replacing the old maroon triangles.
@@ -702,7 +727,15 @@ export function landmarks(
       c.quadraticCurveTo(m, roof(m), a, roof(a))
     }
     c.lineTo(rEnd, roof(rEnd))
-    c.lineTo(rEnd, -40)
+    if (rEnd === 704) {
+      c.lineTo(703.7, -1.5)
+      c.lineTo(702.1, -2)
+      c.lineTo(700.5, -5)
+      c.lineTo(698, -4.6)
+      c.lineTo(695, -9)
+      c.lineTo(690, -12)
+    }
+    c.lineTo(rEnd === 704 ? 688 : rEnd, -40)
     c.closePath()
     const ceilingGrad = c.createLinearGradient(0, -10, 0, 32)
     const isOther = sat((x - 386) / 40)
@@ -712,6 +745,17 @@ export function landmarks(
     c.fillStyle = ceilingGrad
     c.fill()
     c.clip()
+    if (rEnd === 704) {
+      const ice = c.createLinearGradient(694, 0, 705, 1)
+      ice.addColorStop(0, '#16406800')
+      ice.addColorStop(1, '#88dcea')
+      c.fillStyle = ice
+      c.fillRect(694, -20, 12, 64)
+      for (let i = 0; i < 21; i++) {
+        const x = 693 + i * 0.54
+        path(c, `M${x} -6l-1 12 2 ${noise(i) * 16}Z`, i % 3 ? '#03345153' : '#d8fbff6b')
+      }
+    }
     // Layered geological strata bands (no harsh triangle sawteeth!)
     for (let band = 0; band < 3; band++) {
       c.beginPath()
@@ -784,7 +828,11 @@ export function landmarks(
     ammonite(c, sx, 43, 4.1, t)
     if (s[S.Hunt] === 4 && s[16] < 0.9) wave(c, sx, 43, 4 + s[16] * 5, '#fff8ce')
     c.restore()
-    if (s[S.Hunt] !== 4 || s[S.HuntTime] < 3) hunter(c, s, t, spatial)
+    if (
+      (s[S.Hunt] === 1 || (s[S.HunterX] > left - 13 && s[S.HunterX] < right + 13)) &&
+      (s[S.Hunt] !== 4 || s[S.HuntTime] < 3)
+    )
+      hunter(c, s, t, spatial)
   }
   if (stage === 7 && s[S.SpiralX] && s[S.Shaft] < 4) {
     const k = s[S.Shaft]
@@ -911,17 +959,21 @@ function iceShelf(c: C, s: Float64Array, left: number, right: number, t: number,
     c.closePath()
     c.fillStyle = g
     c.fill()
-    // Crystalline internal refraction facets
-    for (let i = a; i <= b - 3; i += 3) {
-      const r = h * (0.28 + 0.36 * abs(sin(i * 13)))
-      c.fillStyle = i % 6 ? 'rgba(235,255,255,0.22)' : 'rgba(12,68,116,0.24)'
-      c.beginPath()
-      c.moveTo(i, 0)
-      c.lineTo(i + 1.4, r)
-      c.lineTo(i + 3, 0)
-      c.closePath()
-      c.fill()
+    c.save()
+    c.clip()
+    for (let i = a; i < b; i += 0.53) {
+      const u = noise(i),
+        k = h * (0.22 + 0.76 * u)
+      path(
+        c,
+        `M${i} 0l${u * 4 - 1} ${k}l.65 ${-k * 0.32}L${i + 1.4} 0Z`,
+        u > 0.55 ? '#efffff37' : '#17458d2a',
+      )
+      if (u > 0.76) line(c, `M${i} 0l1 ${k * 0.43}l-.55 .14l.72 ${k * 0.44}`, '#dfffff93', 0.052)
     }
+    for (let j = 0; j < 9; j++)
+      line(c, `M${a} ${h * 0.65 + j * 0.23}q8 ${sin(j * 0.4) * 2} 17 -1t19 0`, '#afffff30', 0.054)
+    c.restore()
     c.strokeStyle = 'rgba(220,255,255,0.52)'
     c.lineWidth = 0.1
     c.beginPath()
@@ -1699,7 +1751,7 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
       whale(x - 6, y + 3, 0.94, 1, 3)
     }
   }
-  if (right > 1660 && left < 1840) aquarium(c, s, t, world.floor, whale)
+  if (right > 1660 && left < 1840) aquarium(c, s, t, world.floor, whale, left, right)
   if (right > 1800 && (stage === 21 || s[280] === 2)) {
     const exit = s[S.PassageTime]
     for (let i = 0; i < 5; i++) {
@@ -1746,6 +1798,8 @@ function aquarium(
   t: number,
   bed: World['floor'],
   whale: (x: number, y: number, k: number, f?: number, v?: number) => void,
+  left: number,
+  right: number,
 ) {
   const phase = s[S.Witness],
     clock = s[S.GazeTime],
@@ -1770,6 +1824,7 @@ function aquarium(
     const a = 1684 + i * 10 + sin(i + t * 0.35) * 2,
       b = 27 + noise(i + 85) * 52,
       r = 3 + noise(i + 8) * 5
+    if (a + 1.5 * r < left || a - 1.5 * r > right) continue
     halo(c, a, b, r * 1.5, '#faa97955')
     if (!free) {
       wave(c, a, b, r, '#ffc68769', 0.13)
@@ -1779,7 +1834,8 @@ function aquarium(
     else if (i % 4 === 0) whale(a, b, 0.58, -1, 3)
   }
   c.save()
-  c.translate(1791 + (free ? min(50, clock * 7) : 0), 53)
+  const eyeX = 1791 + (free ? min(50, clock * 7) : 0)
+  c.translate(eyeX, 53)
   for (let j = 0; j < 28; j++) {
     const d = j - 14,
       v = sin(t * 1.4 + j * 0.4) * 4
@@ -1790,29 +1846,31 @@ function aquarium(
       0.14 + (j % 3) * 0.06,
     )
   }
-  for (let j = 0; j < 14; j++) {
-    const a = (j * tau) / 14 + 0.12 * sin(t * 0.54),
-      r = 30 + 3 * sin(j * 0.78 + t)
-    c.save()
-    c.rotate(a)
-    const g = c.createLinearGradient(0, 0, r, 0)
-    g.addColorStop(0, '#360f2d')
-    g.addColorStop(0.65, '#a8494eb9')
-    g.addColorStop(1, '#ffce9373')
-    path(c, `M0 -6Q${r * 0.7} -9 ${r} 0Q${r * 0.8} 9 0 5Z`, g)
-    line(c, `M0 -6Q${r * 0.7} -9 ${r} 0`, '#ffdb96a8', 0.2)
-    for (let k = 0; k < 9; k++) dot(c, 9 + k * 2, sin(k * 0.6 + t), 0.34, '#ffda8b')
-    c.restore()
+  if (right >= eyeX - 35 && left <= eyeX + 35) {
+    for (let j = 0; j < 14; j++) {
+      const a = (j * tau) / 14 + 0.12 * sin(t * 0.54),
+        r = 30 + 3 * sin(j * 0.78 + t)
+      c.save()
+      c.rotate(a)
+      const g = c.createLinearGradient(0, 0, r, 0)
+      g.addColorStop(0, '#360f2d')
+      g.addColorStop(0.65, '#a8494eb9')
+      g.addColorStop(1, '#ffce9373')
+      path(c, `M0 -6Q${r * 0.7} -9 ${r} 0Q${r * 0.8} 9 0 5Z`, g)
+      line(c, `M0 -6Q${r * 0.7} -9 ${r} 0`, '#ffdb96a8', 0.2)
+      for (let k = 0; k < 9; k++) dot(c, 9 + k * 2, sin(k * 0.6 + t), 0.34, '#ffda8b')
+      c.restore()
+    }
+    halo(c, 0, 0, 21, '#ffd685bc')
+    dot(c, 0, 0, 12, '#511328')
+    for (let j = 0; j < 42; j++) {
+      const a = (j * tau) / 42
+      line(c, `M${cos(a) * 7} ${sin(a) * 7}l${cos(a) * 4} ${sin(a) * 4}`, '#ffa54f', 0.48)
+    }
+    dot(c, 0, 0, 7.7, '#ffdc88')
+    dot(c, -2, phase < 2 ? (s[S.GazeY] - 53) * 0.1 : 0, 5.1, '#150d27')
+    dot(c, -4, -2, 1.55, '#fffde1')
   }
-  halo(c, 0, 0, 21, '#ffd685bc')
-  dot(c, 0, 0, 12, '#511328')
-  for (let j = 0; j < 42; j++) {
-    const a = (j * tau) / 42
-    line(c, `M${cos(a) * 7} ${sin(a) * 7}l${cos(a) * 4} ${sin(a) * 4}`, '#ffa54f', 0.48)
-  }
-  dot(c, 0, 0, 7.7, '#ffdc88')
-  dot(c, -2, phase < 2 ? (s[S.GazeY] - 53) * 0.1 : 0, 5.1, '#150d27')
-  dot(c, -4, -2, 1.55, '#fffde1')
   c.restore()
   if (stage === 19 && phase < 2) {
     const b = s[S.GazeY],

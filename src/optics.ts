@@ -72,12 +72,24 @@ function drift(c: C, v: Float64Array, s: Float64Array, t: number, weight: number
 }
 
 // A receding spiral of chambers, seen obliquely behind the migrating shells.
+let chambers: HTMLCanvasElement | undefined
 function vault(c: C, t: number, strength: number) {
   c.save()
   c.translate(453, 43)
   c.transform(0.94, -0.36, 0.22, 0.79, 0, 0)
   c.rotate(0.055 * sin(t * 0.24))
   c.globalAlpha = strength
+  chambers ??= paintVault()
+  c.globalAlpha = strength * (0.91 + 0.09 * cos(t * 0.76))
+  c.drawImage(chambers, -22, -22, 44, 44)
+  c.restore()
+}
+function paintVault() {
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = 880
+  const c = tile.getContext('2d')!
+  c.setTransform(20, 0, 0, 20, 440, 440)
+  c.globalCompositeOperation = 'lighter'
   bloom(c, 0, 0, 17, '#ee955e76')
   for (let i = 0; i < 110; i++) {
     const a = i * 0.145,
@@ -88,14 +100,14 @@ function vault(c: C, t: number, strength: number) {
     c.bezierCurveTo(0.56 * r, 0.19 * r, 0.73 * r, -0.19 * r, r, 0)
     c.quadraticCurveTo(1.05 * r, 0.12 * r, 1.014 * r, 0.15 * r)
     c.bezierCurveTo(0.66 * r, -0.16 * r, 0.71 * r, 0.28 * r, 0.24 * r, 0)
-    c.globalAlpha = strength * (0.095 + 0.066 * cos(2 * a - t * 0.76))
+    c.globalAlpha = 0.095 + 0.066 * cos(2 * a - 0.45)
     c.fillStyle = '#ffde91'
     c.fill()
     c.strokeStyle = '#fff4ba'
     c.lineWidth = 0.012 + 0.004 * r
     c.stroke()
   }
-  c.restore()
+  return tile
 }
 
 // Accumulate converging rays at optical resolution. Only one additive

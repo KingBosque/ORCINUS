@@ -320,6 +320,7 @@ float vnoise(vec2 p) {
 
 uniform sampler2D lace;
 uniform vec2 origin;
+uniform vec3 reflected;
 float ellipseSoft(vec2 p, vec2 center, vec2 radius, float inner, float outer) {
   return 1.0 - smoothstep(inner, outer, length((p - center) / radius));
 }
@@ -510,6 +511,7 @@ void main() {
 
   col += vec3(0.24,0.76,0.95)*abyss*(0.37*fresnel+0.24*whiteMask);
   col += vec3(1.0,0.56,0.25)*other*rimBottom*0.68;
+  col += reflected * (0.52*rimBottom + 0.21*fresnel + 0.17*whiteMask);
   // Subtle filmic shoulder rolloff to avoid harsh specular clipping
   col = col / (col + vec3(0.88)) * 1.48;
 
@@ -566,6 +568,7 @@ export function meshOrca(map: HTMLCanvasElement, s: Float64Array) {
   }
 
   const uRig = gl.getUniformLocation(program, 'rig')
+  const uReflected = gl.getUniformLocation(program, 'reflected')
   const uOrigin = gl.getUniformLocation(program, 'origin')
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, map)
@@ -613,6 +616,10 @@ export function meshOrca(map: HTMLCanvasElement, s: Float64Array) {
         Y > c.canvas.height + pxSize / 2)
     )
       return
+    // At procession distance, a full offscreen GL pass costs more than the
+    // few visible pixels can resolve. Always keep the player spatial.
+    if (variant !== 0 && x > 820 && pxSize < 92)
+      return painted(c, x, y, scale, face, pitch, phase, effort, bank, brake, light)
     const resolution = state.low
       ? pxSize > 160
         ? 192
@@ -625,6 +632,15 @@ export function meshOrca(map: HTMLCanvasElement, s: Float64Array) {
     const active = variant === 0 && scale === 1
     gl.uniform4f(uRig, s[500], s[501], s[502], active ? 0.82 : 0)
     gl.uniform2f(uOrigin, x, y)
+    const band = (a: number, b: number) => Math.min(1, Math.max(0, Math.min(x - a, b - x) / 16))
+    const heat = band(951, 1100) + band(1230, 1394) + band(1650, 1834) + band(1890, 2040)
+    const polar = band(673, 820) + band(1090, 1245) + band(1500, 1660) + band(1810, 1920)
+    gl.uniform3f(
+      uReflected,
+      0.82 * heat + 0.08 * polar,
+      0.34 * heat + 0.52 * polar,
+      0.13 * heat + 0.83 * polar,
+    )
     if (active) {
       brake = s[504]
       bank -= s[503] * 0.25

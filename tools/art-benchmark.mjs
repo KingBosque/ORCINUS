@@ -6,20 +6,30 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 
-const pursuit = process.argv.includes('--pursuit')
-const checkpoint = pursuit ? '3da8e12' : 'c939227'
-const out = resolve(process.env.ORCINUS_ART_OUT || (pursuit ? 'docs/light' : 'docs/art'))
+const atlas = process.argv.includes('--atlas')
+const pursuit = atlas || process.argv.includes('--pursuit')
+const checkpoint = atlas ? '7e5a19e' : pursuit ? '3da8e12' : 'c939227'
+const out = resolve(
+  process.env.ORCINUS_ART_OUT || (atlas ? 'docs/atlas' : pursuit ? 'docs/light' : 'docs/art'),
+)
 const scratch = mkdtempSync(join(tmpdir(), 'orcinus-art-'))
 const previous = join(scratch, 'ORCINUS.html')
 const motion = process.argv.includes('--motion')
 const performance = process.argv.includes('--performance')
 const full = process.argv.includes('--full')
-const scenes = [
-  ['pool', 0, 'ArrowRight', 40],
-  ['coast', 2, 'ArrowRight+ArrowDown', 54],
-  ['abyss', 5, 'ArrowDown', 45],
-  ['other', 6, 'ArrowRight+ArrowDown', 48],
-]
+const scenes = atlas
+  ? (performance
+      ? [6, 7, 19]
+      : motion
+        ? [9, 15, 19]
+        : [3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+    ).map((n) => ['chapter' + n, n, 'ArrowRight+ArrowDown', 30])
+  : [
+      ['pool', 0, 'ArrowRight', 40],
+      ['coast', 2, 'ArrowRight+ArrowDown', 54],
+      ['abyss', 5, 'ArrowDown', 45],
+      ['other', 6, 'ArrowRight+ArrowDown', 48],
+    ]
 const modes = pursuit ? ['before', 'hybrid'] : ['before', 'paint', 'mesh', 'hybrid']
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch()

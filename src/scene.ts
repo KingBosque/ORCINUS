@@ -1,3 +1,4 @@
+import { depths, skyline } from './horizons'
 import { makeCausticTile, seaLight, crest } from './optics'
 import { landmarks } from './voyage'
 import { S, World } from './sim'
@@ -34,6 +35,7 @@ export function scene(
   const c = canvas.getContext('2d', { alpha: false })!
   const { s, floor } = world
   const art = mode === 'hybrid' || mode === 'paint'
+  const ancient = document.createElement('canvas')
   const causticTile = makeCausticTile()
   const animal = mode === 'hybrid' || mode === 'mesh' ? meshOrca(causticTile, s) : null
   const orca: OrcaDraw = animal?.draw ?? painted
@@ -545,6 +547,7 @@ export function scene(
       c.stroke()
     }
 
+    if (art) skyline(c, cx, w, surf, t)
     // Underwater clipped backdrop
     const ah = max(H * 1.08, w / 2.3, unit * (title ? 11.5 : 14)) + min(max(0, -surf), H * 0.36)
     const aw = ah * 2.4
@@ -570,6 +573,9 @@ export function scene(
     c.globalAlpha = 1
 
     // Wide painted environment plates with slow cinematic parallax
+    // Prelight the opaque overscan once. Preserve subpixel parallax through
+    // a fractional source rectangle, and use the live blend at transitions.
+    const baked = otherArt === 1 && surf <= 0 && px < 705
     function matte(i: number, strength: number, anchor: number, slide: number) {
       if (strength <= 0) return
       const image = plates[i]
@@ -577,6 +583,28 @@ export function scene(
       const width = image.width * scale
       const height = image.height * scale
       const offset = clamp(anchor + slide)
+      if (i === 6 && baked) {
+        const W = Math.ceil(width)
+        if (ancient.width !== W || ancient.height !== H) {
+          ancient.width = W
+          ancient.height = H
+          const p = ancient.getContext('2d', { alpha: false })!
+          p.drawImage(image, 0, (H - height) * 0.56, W, height)
+          const haze = p.createLinearGradient(0, 0, 0, H)
+          haze.addColorStop(0, '#1a1c2a14')
+          haze.addColorStop(1, '#0c122242')
+          p.fillStyle = haze
+          p.fillRect(0, 0, W, H)
+          const sun = p.createRadialGradient(W * 0.52, H * 0.12, 0, W * 0.52, H * 0.28, w * 0.62)
+          sun.addColorStop(0, '#ffd4a22e')
+          sun.addColorStop(0.55, '#b68a8014')
+          sun.addColorStop(1, '#281e3400')
+          p.fillStyle = sun
+          p.fillRect(0, 0, W, H)
+        }
+        c.drawImage(ancient, (W - w) * offset, 0, w, H, 0, 0, w, H)
+        return
+      }
       c.globalAlpha = strength
       c.drawImage(
         image,
@@ -593,58 +621,60 @@ export function scene(
     matte(6, otherArt, 0.37, (cx - 448) * 0.0018)
 
     // Domain-graded depth absorption haze
-    const fog = c.createLinearGradient(0, max(0, surf), 0, H)
-    if (bay > 0.05) {
-      fog.addColorStop(0, '#cffea524')
-      fog.addColorStop(1, '#1e796c42')
-    } else if (otherArt > 0.45) {
-      fog.addColorStop(0, `rgba(26,28,42,${0.08 * otherArt})`)
-      fog.addColorStop(1, `rgba(12,18,34,${0.26 * otherArt})`)
-    } else if (abyssArt > 0.45) {
-      fog.addColorStop(0, `rgba(2,18,34,${0.22 * abyssArt})`)
-      fog.addColorStop(1, `rgba(1,8,20,${0.44 * abyssArt})`)
-    } else {
-      fog.addColorStop(
-        0,
-        `rgba(0,38,68,${0.07 + deep * (1 - max(abyssArt, otherArt) * 0.85) * (1 - storm * 0.48 - fall * 0.64 - dawn * 0.32) * 0.86})`,
-      )
-      fog.addColorStop(
-        1,
-        `rgba(1,16,36,${0.22 + deep * (1 - max(abyssArt, otherArt) * 0.85) * (1 - storm * 0.48 - fall * 0.62 - dawn * 0.36) * 0.68})`,
-      )
-    }
-    c.fillStyle = fog
-    c.fillRect(0, max(0, surf), w, H)
+    if (!baked) {
+      const fog = c.createLinearGradient(0, max(0, surf), 0, H)
+      if (bay > 0.05) {
+        fog.addColorStop(0, '#cffea524')
+        fog.addColorStop(1, '#1e796c42')
+      } else if (otherArt > 0.45) {
+        fog.addColorStop(0, `rgba(26,28,42,${0.08 * otherArt})`)
+        fog.addColorStop(1, `rgba(12,18,34,${0.26 * otherArt})`)
+      } else if (abyssArt > 0.45) {
+        fog.addColorStop(0, `rgba(2,18,34,${0.22 * abyssArt})`)
+        fog.addColorStop(1, `rgba(1,8,20,${0.44 * abyssArt})`)
+      } else {
+        fog.addColorStop(
+          0,
+          `rgba(0,38,68,${0.07 + deep * (1 - max(abyssArt, otherArt) * 0.85) * (1 - storm * 0.48 - fall * 0.64 - dawn * 0.32) * 0.86})`,
+        )
+        fog.addColorStop(
+          1,
+          `rgba(1,16,36,${0.22 + deep * (1 - max(abyssArt, otherArt) * 0.85) * (1 - storm * 0.48 - fall * 0.62 - dawn * 0.36) * 0.68})`,
+        )
+      }
+      c.fillStyle = fog
+      c.fillRect(0, max(0, surf), w, H)
 
-    // Selective ambient bloom pockets per domain
-    if (coastArt > 0.1 && surf < H) {
-      // Bright warm Snell's window glow centered near the sunlit coast surface
-      const sx = w * 0.56
-      const sy = max(0, surf)
-      const sg = c.createRadialGradient(sx, sy, 0, sx, sy, w * 0.58)
-      sg.addColorStop(0, `rgba(168,246,232,${coastArt * 0.28})`)
-      sg.addColorStop(0.45, `rgba(74,186,188,${coastArt * 0.12})`)
-      sg.addColorStop(1, 'rgba(20,90,110,0)')
-      c.fillStyle = sg
-      c.fillRect(0, sy, w, H - sy)
+      // Selective ambient bloom pockets per domain
+      if (coastArt > 0.1 && surf < H) {
+        // Bright warm Snell's window glow centered near the sunlit coast surface
+        const sx = w * 0.56
+        const sy = max(0, surf)
+        const sg = c.createRadialGradient(sx, sy, 0, sx, sy, w * 0.58)
+        sg.addColorStop(0, `rgba(168,246,232,${coastArt * 0.28})`)
+        sg.addColorStop(0.45, `rgba(74,186,188,${coastArt * 0.12})`)
+        sg.addColorStop(1, 'rgba(20,90,110,0)')
+        c.fillStyle = sg
+        c.fillRect(0, sy, w, H - sy)
+      }
+      if (deep && !dawn && abyssArt < 0.8) {
+        const glow = c.createRadialGradient(w * 0.53, H * 0.7, 0, w * 0.53, H * 0.7, w * 0.59)
+        glow.addColorStop(0, `rgba(51,164,201,${deep * 0.31})`)
+        glow.addColorStop(1, '#0a204500')
+        c.fillStyle = glow
+        c.fillRect(0, 0, w, H)
+      }
+      if (otherArt > 0.15) {
+        // Subtle warm amber-rose radiance drifting from above in the Other Sea
+        const og = c.createRadialGradient(w * 0.52, H * 0.12, 0, w * 0.52, H * 0.28, w * 0.62)
+        og.addColorStop(0, `rgba(255,212,162,${otherArt * 0.18})`)
+        og.addColorStop(0.55, `rgba(182,138,128,${otherArt * 0.08})`)
+        og.addColorStop(1, 'rgba(40,30,52,0)')
+        c.fillStyle = og
+        c.fillRect(0, 0, w, H)
+      }
     }
-    if (deep && !dawn && abyssArt < 0.8) {
-      const glow = c.createRadialGradient(w * 0.53, H * 0.7, 0, w * 0.53, H * 0.7, w * 0.59)
-      glow.addColorStop(0, `rgba(51,164,201,${deep * 0.31})`)
-      glow.addColorStop(1, '#0a204500')
-      c.fillStyle = glow
-      c.fillRect(0, 0, w, H)
-    }
-    if (otherArt > 0.15) {
-      // Subtle warm amber-rose radiance drifting from above in the Other Sea
-      const og = c.createRadialGradient(w * 0.52, H * 0.12, 0, w * 0.52, H * 0.28, w * 0.62)
-      og.addColorStop(0, `rgba(255,212,162,${otherArt * 0.18})`)
-      og.addColorStop(0.55, `rgba(182,138,128,${otherArt * 0.08})`)
-      og.addColorStop(1, 'rgba(40,30,52,0)')
-      c.fillStyle = og
-      c.fillRect(0, 0, w, H)
-    }
-
+    if (art) depths(c, cx, cy, w, H, surf, t, s)
     const field = world.optics(left, span, t, 1.3 + storm * 1.7 - poolArt * 0.86)
     c.setTransform(unit, 0, 0, unit, -left * unit, surf)
     seaLight(

@@ -7,6 +7,14 @@ Save the HTML file and open it in a modern browser. The whole game runs offline.
 
 Alternatively run `npm start` with Node installed and open http://127.0.0.1:4173/ in a browser. This serves the checked-in HTML on this computer only.
 
+## Returning light · The pursuit of beauty
+
+![Aurora above the ice shelf](docs/atlas/chapter9-hybrid.jpg)
+
+Choose **Under the Ice**, **The Smoking Strait** or **Graveyard of Songs** on the title screen to sample the new scenery. In the graveyard, call as the pale silhouettes pass. Watch for the gallery arches in **The Perfect Bay** and **The Eternal Aquarium**. Campaign progress and controls are unchanged.
+
+[Matched views, motion and frame timings](docs/atlas/README.md) · [Previous standalone build](https://github.com/KingBosque/ORCINUS/raw/7e5a19e0458deb308e1b51aa9a88817344a69a91/build/ORCINUS.html)
+
 ## The pursuit of beauty
 
 ![The Living Coast](docs/light/coast-hybrid.jpg)

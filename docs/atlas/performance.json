@@ -1,0 +1,162 @@
+{
+  "browser": "145.0.7632.6",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+  "samples": [
+    {
+      "mode": "before",
+      "scene": "chapter6",
+      "low": false,
+      "pixels": [
+        1280,
+        720
+      ],
+      "fps": 22,
+      "medianMs": 50,
+      "p99Ms": 50.1,
+      "p95Ms": 50.1
+    },
+    {
+      "mode": "before",
+      "scene": "chapter6",
+      "low": true,
+      "pixels": [
+        960,
+        540
+      ],
+      "fps": 37,
+      "medianMs": 33.3,
+      "p99Ms": 33.4,
+      "p95Ms": 33.4
+    },
+    {
+      "mode": "hybrid",
+      "scene": "chapter6",
+      "low": false,
+      "pixels": [
+        1280,
+        720
+      ],
+      "fps": 25,
+      "medianMs": 33.4,
+      "p99Ms": 100.1,
+      "p95Ms": 66.6
+    },
+    {
+      "mode": "hybrid",
+      "scene": "chapter6",
+      "low": true,
+      "pixels": [
+        960,
+        540
+      ],
+      "fps": 39,
+      "medianMs": 33.3,
+      "p99Ms": 50,
+      "p95Ms": 33.4
+    },
+    {
+      "mode": "before",
+      "scene": "chapter7",
+      "low": false,
+      "pixels": [
+        1280,
+        720
+      ],
+      "fps": 22,
+      "medianMs": 50,
+      "p99Ms": 66.7,
+      "p95Ms": 66.7
+    },
+    {
+      "mode": "before",
+      "scene": "chapter7",
+      "low": true,
+      "pixels": [
+        960,
+        540
+      ],
+      "fps": 38,
+      "medianMs": 33.3,
+      "p99Ms": 33.5,
+      "p95Ms": 33.4
+    },
+    {
+      "mode": "hybrid",
+      "scene": "chapter7",
+      "low": false,
+      "pixels": [
+        1280,
+        720
+      ],
+      "fps": 26,
+      "medianMs": 33.4,
+      "p99Ms": 50.1,
+      "p95Ms": 50
+    },
+    {
+      "mode": "hybrid",
+      "scene": "chapter7",
+      "low": true,
+      "pixels": [
+        960,
+        540
+      ],
+      "fps": 41,
+      "medianMs": 16.7,
+      "p99Ms": 33.4,
+      "p95Ms": 33.4
+    },
+    {
+      "mode": "before",
+      "scene": "chapter19",
+      "low": false,
+      "pixels": [
+        1280,
+        720
+      ],
+      "fps": 11,
+      "medianMs": 100,
+      "p99Ms": 100.1,
+      "p95Ms": 100.1
+    },
+    {
+      "mode": "before",
+      "scene": "chapter19",
+      "low": true,
+      "pixels": [
+        960,
+        540
+      ],
+      "fps": 24,
+      "medianMs": 49.9,
+      "p99Ms": 66.7,
+      "p95Ms": 50.1
+    },
+    {
+      "mode": "hybrid",
+      "scene": "chapter19",
+      "low": false,
+      "pixels": [
+        1280,
+        720
+      ],
+      "fps": 13,
+      "medianMs": 66.7,
+      "p99Ms": 100,
+      "p95Ms": 100
+    },
+    {
+      "mode": "hybrid",
+      "scene": "chapter19",
+      "low": true,
+      "pixels": [
+        960,
+        540
+      ],
+      "fps": 21,
+      "medianMs": 50,
+      "p99Ms": 66.6,
+      "p95Ms": 50.1
+    }
+  ]
+}
