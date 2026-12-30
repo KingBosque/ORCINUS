@@ -1820,8 +1820,8 @@ function aquarium(
   c.save()
   const night = c.createLinearGradient(1668, 0, 1826, 0)
   night.addColorStop(0, '#11091d00')
-  night.addColorStop(0.4, '#1d1131d1')
-  night.addColorStop(0.78, '#230e2de5')
+  night.addColorStop(0.4, '#1d11316d')
+  night.addColorStop(0.78, '#230e2d89')
   night.addColorStop(1, '#230e2d00')
   c.fillStyle = night
   if (!aquariumOutline) {
@@ -1845,6 +1845,35 @@ function aquarium(
     if (a + 1.5 * r < left || a - 1.5 * r > right) continue
     halo(c, a, b, r * 1.5, '#faa97955')
     if (!free) {
+      // Each preserved animal occupies its own curved, iridescent lens.
+      c.save()
+      c.translate(a, b)
+      c.scale(r, r)
+      const glaze = c.createRadialGradient(-0.28, -0.36, 0.12, 0, 0, 1)
+      glaze.addColorStop(0, '#94fff729')
+      glaze.addColorStop(0.66, '#492f6a39')
+      glaze.addColorStop(0.9, '#f0a77928')
+      glaze.addColorStop(1, '#ffdfab80')
+      c.fillStyle = glaze
+      c.beginPath()
+      c.arc(0, 0, 1, 0, Math.PI * 2)
+      c.fill()
+      for (const side of [-1, 1]) {
+        c.beginPath()
+        c.ellipse(
+          0,
+          0,
+          0.48 + 0.13 * sin(t * 0.4 + i),
+          1,
+          0.22,
+          side < 0 ? 0 : Math.PI,
+          side < 0 ? Math.PI : 2 * Math.PI,
+        )
+        c.strokeStyle = side < 0 ? '#efbb9088' : '#86dbfb69'
+        c.lineWidth = 0.018
+        c.stroke()
+      }
+      c.restore()
       wave(c, a, b, r, '#ffc68769', 0.13)
       line(c, `M${a - r * 0.9} ${b}q0 ${-r * 0.8} ${r * 0.9} ${-r * 0.9}`, '#fff3c1a6', 0.19)
     }

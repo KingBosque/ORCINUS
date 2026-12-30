@@ -149,7 +149,7 @@ export function simulation(wasm: BufferSource) {
   const slots = 512
   const p = api.blood_alloc(slots * 8, 16)
   const field = api.blood_alloc(771 * 8, 16)
-  const flock = api.blood_alloc(1480 * 8, 16)
+  const flock = api.blood_alloc(1582 * 8, 16)
   const samples = api.blood_alloc(72000 * 4, 16)
   if (!p || !field || !flock || !samples) throw Error('Unable to allocate the Blood simulation')
   const s = new Float64Array(api.memory.buffer, p, slots)
@@ -158,7 +158,7 @@ export function simulation(wasm: BufferSource) {
     api.optics(field, v.length, left, span, t, energy, s[506], s[507], s[508])
     return v
   }
-  const choir = new Float64Array(api.memory.buffer, flock, 1480)
+  const choir = new Float64Array(api.memory.buffer, flock, 1582)
   function procession() {
     api.procession(flock, choir.length, p, slots)
     return choir

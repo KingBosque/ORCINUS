@@ -684,7 +684,7 @@ test('The migration answers in sequence, without advancing gameplay on draw', ()
   g.go(120, 0, 0, 0, 0, () => {}, false, true)
   const state = g.s.slice()
   const v = g.procession().slice()
-  assert.equal(v.length, 1480)
+  assert.equal(v.length, 1582)
   assert.ok(v.every(Number.isFinite))
   assert.ok(v[4] > 0 && v[13] > 0.7 && v[13] > v[21] && v[21] > v[37])
   assert.deepEqual(g.procession(), v)
@@ -698,7 +698,7 @@ test('The migration answers in sequence, without advancing gameplay on draw', ()
   g.s[505] = 1
   const surge = g.procession()
   assert.ok(calm[7] > 0.99 && surge[4] === 0)
-  assert.ok(surge.slice(136).some((n, i) => i % 8 === 1 && Math.abs(n - calm[i + 136]) > 1))
+  assert.ok(surge.slice(136, 1480).some((n, i) => i % 8 === 1 && Math.abs(n - calm[i + 136]) > 1))
 })
 test('Blood voices have independent PCM buffers and a clean release', () => {
   const g = game(),
@@ -711,4 +711,28 @@ test('Blood voices have independent PCM buffers and a clean release', () => {
     assert.ok(pcm.every((n) => Math.abs(n) < 0.99) && pcm.some((n) => Math.abs(n) > 0.4))
     assert.ok(Math.abs(pcm[0]) + Math.abs(pcm.at(-1)) < 1e-6)
   }
+})
+
+test('Sonar travels across the rays and opens the mountain eye without touching saves', () => {
+  const g = game()
+  for (let chapter = 0; chapter < 22; chapter++) {
+    g.resume(chapter)
+    const state = g.s.slice()
+    const f = g.procession().slice(1480)
+    assert.ok(f.every(Number.isFinite))
+    assert.deepEqual(g.s, state)
+  }
+  g.resume(16)
+  g.s[16] = 10
+  const resting = g.procession().slice()
+  assert.equal(resting[1481], 0)
+  g.s[16] = 0.62
+  const ping = g.procession()
+  assert.ok(ping[1481] > 0.98)
+  const flashes = Array.from({ length: 16 }, (_, j) => ping[1490 + j * 6])
+  assert.ok(flashes.some((n) => n > 0.4) && flashes.some((n) => n === 0))
+  g.s[171] = 3.3
+  assert.equal(g.procession()[1484], 1)
+  g.s[171] = 0
+  assert.equal(g.procession()[1484], 0)
 })

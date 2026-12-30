@@ -1,3 +1,4 @@
+import { currents, weather } from './tides'
 import { migration, shoal, beyond } from './procession'
 import { depths, skyline } from './horizons'
 import { makeCausticTile, seaLight, crest } from './optics'
@@ -588,7 +589,10 @@ export function scene(
       )
       c.globalAlpha = 1
     }
-    if (art) skyline(c, cx, w, surf, t)
+    if (art) {
+      skyline(c, cx, w, surf, t)
+      weather(c, w, surf, cx, t, flock, s[108])
+    }
     // The real air line moves against an impossible ceiling. Render the
     // same landscape across both media, then absorb the submerged half.
     const vw = max(w, H * 2.4)
@@ -758,6 +762,7 @@ export function scene(
       c.globalAlpha = 1
     }
     if (art) depths(c, cx, cy, w, H, surf, t, s)
+    if (art) currents(c, flock, s, cx, w, H, surf, low)
     const field = world.optics(left, span, t, 1.3 + storm * 1.7 - poolArt * 0.86)
     c.setTransform(unit, 0, 0, unit, -left * unit, surf)
     seaLight(

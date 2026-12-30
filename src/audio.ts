@@ -143,6 +143,20 @@ export function sound(s: Float64Array, cantus: (colour: number) => Float32Array)
       n.start()
       n.stop(start + duration + 0.02)
     }
+    // Ice answers in high, widely separated pairs. Under the gallery
+    // the answering voice folds back on the same intervals.
+    if ((stage >= 9 && stage <= 12) || stage === 17 || stage === 19) {
+      const shelf = stage <= 12
+      nextNote = a.currentTime + (shelf ? 0.62 : stage === 19 ? 0.34 : 0.54)
+      const pair = [0, 9, 16, 23, 19, 14, 7, 2]
+      if (i % 8 === 0) play(stage === 19 ? -13 : -12, 0.062, 5.8, 1.1)
+      if (i % 2 === 0 && s[20] > 1.5) {
+        const n = pair[shelf ? i / 2 : 7 - i / 2] + (stage === 12 ? 7 : 0)
+        play(n, 0.041, 3.8, 0.24)
+        play(n + (shelf ? 19.03 : 7.04), 0.017, 2.8, 0.05)
+      }
+      return
+    }
     if (procession) {
       // Long bowed harmonics over a moving bass. Leave room after a call.
       nextNote = a.currentTime + (stage === 21 ? 0.83 : 0.74)
@@ -188,8 +202,12 @@ export function sound(s: Float64Array, cantus: (colour: number) => Float32Array)
       if (stage === 13 && age > 5 && s[8] % 14 < dt) sing(0, 0.91, -0.48, 0.15)
     }
     if (s[7] && s[27] > 0 && stage > 0) voice(520, 2110, 1.42, 0.35, 0, true)
-    if (stage === 3 && s[1] < 17 && s[8] % 6 < dt)
+    if (stage === 3 && s[1] < 17 && (s[8] + 5.9) % 8.2 < dt)
       voice(130, 39, 3.4, 0.28 * (1 - s[1] / 17), 0, true)
+    if (stage === 16 && s[16] >= 0.45 && s[16] < 0.45 + dt) {
+      voice(62, 31, 3.1, 0.25)
+      voice(126, 87, 2.4, 0.12, 0.29)
+    }
     if (stage === 9 && s[8] % 8 < dt) voice(1100, 47, 2, 0.16, 0, true, -6)
     if (s[181] === 0) voice(640, 34, 0.47, 0.47, 0, true)
     if (cue === 67) call(268, 1204 - s[0])

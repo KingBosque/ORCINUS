@@ -7,6 +7,14 @@ Save the HTML file and open it in a modern browser. The whole game runs offline.
 
 Alternatively run `npm start` with Node installed and open http://127.0.0.1:4173/ in a browser. This serves the checked-in HTML on this computer only.
 
+## The pursuit of majesty · The watching sea
+
+![A sonar pulse passes the Mountain That Swims](docs/tides/chapter16-hybrid.jpg)
+
+Watch for the lighthouse above the wreck. Follow the rays out of the Ancient Waters, then look for their altered flight in the Perfect Bay. Try echolocation near **The Mountain That Swims**. The ice, preserved bays and Aquarium have new musical responses.
+
+[Matched frames across the adventure, motion and verification](docs/tides/README.md) · [Previous standalone build](https://github.com/KingBosque/ORCINUS/raw/9d5b207fbc5200e39472b4cac7c2bde04caaaf6f/build/ORCINUS.html)
+
 ## The pursuit of majesty · A song in two seas
 
 ![The migration at dusk](docs/majesty/passage-hybrid.jpg)

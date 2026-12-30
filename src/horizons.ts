@@ -248,29 +248,8 @@ export function skyline(c: C, x: number, w: number, h: number, t: number) {
   c.globalAlpha = max(ice, ash, dawn)
   if (ice) {
     washSky('#05142fdc', '#6dbfd4cb')
-    for (let i = 0; i < 162; i++) {
-      const X = i * 6.4,
-        y = 80 + 26 * sin(i * 0.062 + t * 0.24) + 9 * sin(i * 0.17 + t * 0.33)
-      const g = c.createLinearGradient(0, y - 132, 0, y + 12)
-      g.addColorStop(0, '#656aff00')
-      g.addColorStop(0.84, '#50faba41')
-      g.addColorStop(1, '#61ffd000')
-      c.fillStyle = g
-      c.fillRect(X, y - 132, 7, 145)
-    }
-    for (let i = 0; i < 54; i++) {
-      const X = i * 20,
-        Y = 158 + rand(i) * 54
-      shape(c, `M${X - 67} 220L${X} ${Y}l19 5 55 68Z`, '#b4dbeadb')
-      shape(c, `M${X} ${Y}l19 5 55 68h-57Z`, '#4175a397')
-    }
   } else if (ash) {
     washSky('#19182feb', '#ea754382')
-    shape(c, 'M0 220L182 170 232 153 314 68 349 67 433 155 662 220Z', '#291e30')
-    shape(c, 'M314 68L340 72 364 111 338 83 345 139 323 87 272 116Z', '#f87d45a6')
-    glow(c, 332, 68, 105, '#ff743cce')
-    for (let i = 0; i < 24; i++)
-      glow(c, 332 + i * 11 + 8 * sin(t + i * 0.4), 60 - i * 6, 28 + i * 4, '#21192be3')
   } else if (dawn) {
     washSky('#d17ab555', '#fff6a35a')
     glow(c, 683, 158, 185, '#fffddbce')

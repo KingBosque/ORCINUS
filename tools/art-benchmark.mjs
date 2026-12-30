@@ -6,47 +6,71 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 
-const majesty = process.argv.includes('--majesty')
+const tides = process.argv.includes('--tides')
+const majesty = tides || process.argv.includes('--majesty')
 const atlas = majesty || process.argv.includes('--atlas')
 const pursuit = atlas || process.argv.includes('--pursuit')
-const checkpoint = majesty ? '3a86575' : atlas ? '7e5a19e' : pursuit ? '3da8e12' : 'c939227'
+const checkpoint = tides
+  ? '9d5b207'
+  : majesty
+    ? '3a86575'
+    : atlas
+      ? '7e5a19e'
+      : pursuit
+        ? '3da8e12'
+        : 'c939227'
 const out = resolve(
   process.env.ORCINUS_ART_OUT ||
-    (majesty ? 'docs/majesty' : atlas ? 'docs/atlas' : pursuit ? 'docs/light' : 'docs/art'),
+    (tides
+      ? 'docs/tides'
+      : majesty
+        ? 'docs/majesty'
+        : atlas
+          ? 'docs/atlas'
+          : pursuit
+            ? 'docs/light'
+            : 'docs/art'),
 )
 const scratch = mkdtempSync(join(tmpdir(), 'orcinus-art-'))
 const previous = join(scratch, 'ORCINUS.html')
 const motion = process.argv.includes('--motion')
 const performance = process.argv.includes('--performance')
 const full = process.argv.includes('--full')
-const scenes = majesty
-  ? [
-      ['grove', 2, 'ArrowRight+ArrowDown', 62],
-      ['passage', 13, 'ArrowRight+ArrowDown', 77],
-      ['songs', 15, 'ArrowRight+KeyQ', 82],
-      ['coda', 21, 'ArrowRight+ArrowDown', 44],
-      ...(performance ? [['witness', 19, 'ArrowRight', 72]] : []),
-      ...(!motion && !performance
-        ? [
-            ['leap', 1, 'ArrowRight+ArrowUp+ShiftLeft', 57],
-            ['witness', 19, 'ArrowRight', 72],
-            ['return', 20, 'ArrowRight', 57],
-          ]
-        : []),
-    ]
-  : atlas
-    ? (performance
-        ? [6, 7, 19]
-        : motion
-          ? [9, 15, 19]
-          : [3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
-      ).map((n) => ['chapter' + n, n, 'ArrowRight+ArrowDown', 30])
-    : [
-        ['pool', 0, 'ArrowRight', 40],
-        ['coast', 2, 'ArrowRight+ArrowDown', 54],
-        ['abyss', 5, 'ArrowDown', 45],
-        ['other', 6, 'ArrowRight+ArrowDown', 48],
+const scenes = tides
+  ? (performance || motion ? [3, 9, 16, 19] : Array.from({ length: 22 }, (_, i) => i)).map((n) => [
+      'chapter' + n,
+      n,
+      'ArrowRight+ArrowDown' + ([5, 6, 16, 19, 20].includes(n) ? '+KeyE' : ''),
+      48,
+    ])
+  : majesty
+    ? [
+        ['grove', 2, 'ArrowRight+ArrowDown', 62],
+        ['passage', 13, 'ArrowRight+ArrowDown', 77],
+        ['songs', 15, 'ArrowRight+KeyQ', 82],
+        ['coda', 21, 'ArrowRight+ArrowDown', 44],
+        ...(performance ? [['witness', 19, 'ArrowRight', 72]] : []),
+        ...(!motion && !performance
+          ? [
+              ['leap', 1, 'ArrowRight+ArrowUp+ShiftLeft', 57],
+              ['witness', 19, 'ArrowRight', 72],
+              ['return', 20, 'ArrowRight', 57],
+            ]
+          : []),
       ]
+    : atlas
+      ? (performance
+          ? [6, 7, 19]
+          : motion
+            ? [9, 15, 19]
+            : [3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+        ).map((n) => ['chapter' + n, n, 'ArrowRight+ArrowDown', 30])
+      : [
+          ['pool', 0, 'ArrowRight', 40],
+          ['coast', 2, 'ArrowRight+ArrowDown', 54],
+          ['abyss', 5, 'ArrowDown', 45],
+          ['other', 6, 'ArrowRight+ArrowDown', 48],
+        ]
 const modes = pursuit ? ['before', 'hybrid'] : ['before', 'paint', 'mesh', 'hybrid']
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({
@@ -193,6 +217,7 @@ try {
     }),
   )
   for (const scene of scenes) {
+    if (process.env.CHAPTERS && !process.env.CHAPTERS.split(',').includes(String(scene[1]))) continue
     if (motion && !pursuit && !['pool', 'coast'].includes(scene[0])) continue
     for (const mode of modes) {
       if (
