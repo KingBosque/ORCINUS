@@ -7,6 +7,10 @@ Save the HTML file and open it in a modern browser. The whole game runs offline.
 
 Alternatively run `npm start` with Node installed and open http://127.0.0.1:4173/ in a browser. This serves the checked-in HTML on this computer only.
 
+## Returning light · Performance update
+
+The default build includes the lighting and terrain optimizations. The previous detail settings, controls and campaign remain in place. See the [chapter timing and image comparisons](docs/PACING.md) or [download the previous standalone build](https://github.com/KingBosque/ORCINUS/raw/9b075636d1e4a7cdf3b4e8d3cf9826855fd3a3a1/build/ORCINUS.html).
+
 ## Returning light · The pursuit of beauty
 
 ![Aurora above the ice shelf](docs/atlas/chapter9-hybrid.jpg)

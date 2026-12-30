@@ -1,0 +1,398 @@
+{
+  "baseline": "9b075636d1e4a7cdf3b4e8d3cf9826855fd3a3a1",
+  "browser": "145.0.7632.6",
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+  "samples": [
+    {
+      "stage": 0,
+      "low": false,
+      "before": {
+        "fps": 24,
+        "median": 49.9,
+        "p95": 50
+      },
+      "after": {
+        "fps": 25.3,
+        "median": 33.4,
+        "p95": 50
+      },
+      "meanRGB": 0.4419,
+      "percentOver8": 0,
+      "peak": 2
+    },
+    {
+      "stage": 1,
+      "low": false,
+      "before": {
+        "fps": 16,
+        "median": 50,
+        "p95": 100
+      },
+      "after": {
+        "fps": 17.1,
+        "median": 66.6,
+        "p95": 66.7
+      },
+      "meanRGB": 0.427,
+      "percentOver8": 0,
+      "peak": 2
+    },
+    {
+      "stage": 2,
+      "low": false,
+      "before": {
+        "fps": 17.6,
+        "median": 50.1,
+        "p95": 66.7
+      },
+      "after": {
+        "fps": 18,
+        "median": 50,
+        "p95": 66.7
+      },
+      "meanRGB": 0.4248,
+      "percentOver8": 0,
+      "peak": 2
+    },
+    {
+      "stage": 3,
+      "low": false,
+      "before": {
+        "fps": 18.5,
+        "median": 50,
+        "p95": 66.8
+      },
+      "after": {
+        "fps": 17.6,
+        "median": 50,
+        "p95": 66.8
+      },
+      "meanRGB": 0.444,
+      "percentOver8": 0,
+      "peak": 2
+    },
+    {
+      "stage": 4,
+      "low": false,
+      "before": {
+        "fps": 24,
+        "median": 49.9,
+        "p95": 50.1
+      },
+      "after": {
+        "fps": 27.2,
+        "median": 33.3,
+        "p95": 50
+      },
+      "meanRGB": 0.4321,
+      "percentOver8": 0.032,
+      "peak": 34
+    },
+    {
+      "stage": 5,
+      "low": false,
+      "before": {
+        "fps": 20.3,
+        "median": 50,
+        "p95": 66.7
+      },
+      "after": {
+        "fps": 20.6,
+        "median": 50,
+        "p95": 66.6
+      },
+      "meanRGB": 0.4693,
+      "percentOver8": 0,
+      "peak": 2
+    },
+    {
+      "stage": 6,
+      "low": false,
+      "before": {
+        "fps": 20.3,
+        "median": 49.9,
+        "p95": 50.1
+      },
+      "after": {
+        "fps": 21.5,
+        "median": 49.9,
+        "p95": 50.1
+      },
+      "meanRGB": 0.4085,
+      "percentOver8": 0,
+      "peak": 2
+    },
+    {
+      "stage": 7,
+      "low": false,
+      "before": {
+        "fps": 27.7,
+        "median": 33.4,
+        "p95": 50.1
+      },
+      "after": {
+        "fps": 26.7,
+        "median": 33.3,
+        "p95": 50
+      },
+      "meanRGB": 0.4145,
+      "percentOver8": 0,
+      "peak": 2
+    },
+    {
+      "stage": 8,
+      "low": false,
+      "before": {
+        "fps": 14.1,
+        "median": 66.7,
+        "p95": 83.4
+      },
+      "after": {
+        "fps": 14.8,
+        "median": 66.7,
+        "p95": 83.3
+      },
+      "meanRGB": 0.4116,
+      "percentOver8": 0,
+      "peak": 2
+    },
+    {
+      "stage": 9,
+      "low": false,
+      "before": {
+        "fps": 16.4,
+        "median": 50.1,
+        "p95": 83.4
+      },
+      "after": {
+        "fps": 19.5,
+        "median": 50,
+        "p95": 66.7
+      },
+      "meanRGB": 0.4276,
+      "percentOver8": 0.0174,
+      "peak": 29
+    },
+    {
+      "stage": 10,
+      "low": false,
+      "before": {
+        "fps": 14.4,
+        "median": 66.7,
+        "p95": 83.4
+      },
+      "after": {
+        "fps": 15.2,
+        "median": 66.7,
+        "p95": 83.3
+      },
+      "meanRGB": 0.4241,
+      "percentOver8": 0.0127,
+      "peak": 25
+    },
+    {
+      "stage": 11,
+      "low": false,
+      "before": {
+        "fps": 13.2,
+        "median": 66.7,
+        "p95": 100
+      },
+      "after": {
+        "fps": 15.5,
+        "median": 66.7,
+        "p95": 83.3
+      },
+      "meanRGB": 0.4242,
+      "percentOver8": 0.0129,
+      "peak": 25
+    },
+    {
+      "stage": 12,
+      "low": false,
+      "before": {
+        "fps": 11.5,
+        "median": 83.3,
+        "p95": 100.1
+      },
+      "after": {
+        "fps": 11.3,
+        "median": 83.3,
+        "p95": 100.1
+      },
+      "meanRGB": 0.4193,
+      "percentOver8": 0,
+      "peak": 2
+    },
+    {
+      "stage": 13,
+      "low": false,
+      "before": {
+        "fps": 13.5,
+        "median": 66.7,
+        "p95": 100
+      },
+      "after": {
+        "fps": 14.5,
+        "median": 66.7,
+        "p95": 83.4
+      },
+      "meanRGB": 0.4269,
+      "percentOver8": 0,
+      "peak": 2
+    },
+    {
+      "stage": 14,
+      "low": false,
+      "before": {
+        "fps": 21.5,
+        "median": 50,
+        "p95": 50.1
+      },
+      "after": {
+        "fps": 23.2,
+        "median": 49.9,
+        "p95": 50
+      },
+      "meanRGB": 0.4418,
+      "percentOver8": 0,
+      "peak": 2
+    },
+    {
+      "stage": 15,
+      "low": false,
+      "before": {
+        "fps": 13.2,
+        "median": 83.3,
+        "p95": 100
+      },
+      "after": {
+        "fps": 17.3,
+        "median": 66.6,
+        "p95": 83.4
+      },
+      "meanRGB": 0.4809,
+      "percentOver8": 0.0049,
+      "peak": 11
+    },
+    {
+      "stage": 16,
+      "low": false,
+      "before": {
+        "fps": 13.5,
+        "median": 83.3,
+        "p95": 83.4
+      },
+      "after": {
+        "fps": 20.3,
+        "median": 50,
+        "p95": 50
+      },
+      "meanRGB": 0.5553,
+      "percentOver8": 0.0102,
+      "peak": 12
+    },
+    {
+      "stage": 17,
+      "low": false,
+      "before": {
+        "fps": 9.5,
+        "median": 100,
+        "p95": 133.4
+      },
+      "after": {
+        "fps": 13.2,
+        "median": 83.3,
+        "p95": 83.4
+      },
+      "meanRGB": 0.6618,
+      "percentOver8": 0.523,
+      "peak": 15
+    },
+    {
+      "stage": 18,
+      "low": false,
+      "before": {
+        "fps": 11.9,
+        "median": 83.3,
+        "p95": 116.6
+      },
+      "after": {
+        "fps": 16.7,
+        "median": 66.6,
+        "p95": 66.8
+      },
+      "meanRGB": 0.6241,
+      "percentOver8": 0.1702,
+      "peak": 14
+    },
+    {
+      "stage": 19,
+      "low": false,
+      "before": {
+        "fps": 12.9,
+        "median": 83.3,
+        "p95": 100
+      },
+      "after": {
+        "fps": 20.6,
+        "median": 50,
+        "p95": 50.1
+      },
+      "meanRGB": 0.4903,
+      "percentOver8": 0,
+      "peak": 8
+    },
+    {
+      "stage": 19,
+      "low": true,
+      "before": {
+        "fps": 19.8,
+        "median": 50,
+        "p95": 66.7
+      },
+      "after": {
+        "fps": 28.8,
+        "median": 33.3,
+        "p95": 50
+      },
+      "meanRGB": 0.4866,
+      "percentOver8": 0,
+      "peak": 6
+    },
+    {
+      "stage": 20,
+      "low": false,
+      "before": {
+        "fps": 14,
+        "median": 66.7,
+        "p95": 83.4
+      },
+      "after": {
+        "fps": 18.7,
+        "median": 50,
+        "p95": 66.7
+      },
+      "meanRGB": 0.4634,
+      "percentOver8": 0.016,
+      "peak": 14
+    },
+    {
+      "stage": 21,
+      "low": false,
+      "before": {
+        "fps": 10.7,
+        "median": 99.9,
+        "p95": 100.1
+      },
+      "after": {
+        "fps": 10.9,
+        "median": 83.4,
+        "p95": 116.7
+      },
+      "meanRGB": 0.4198,
+      "percentOver8": 0.0373,
+      "peak": 25
+    }
+  ]
+}

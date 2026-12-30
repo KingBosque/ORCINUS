@@ -33,7 +33,20 @@ export function scene(
   mode: 'legacy' | 'mesh' | 'paint' | 'hybrid',
 ) {
   const c = canvas.getContext('2d', { alpha: false })!
-  const { s, floor } = world
+  const { s } = world
+  // The bathymetry export is pure. Cache exactly the half-metre lattice
+  // used by the renderer. Arbitrary animal positions still query Blood.
+  const bed = new Float64Array(4201).fill(NaN)
+  function floor(x: number) {
+    const i = x * 2
+    if (!Number.isInteger(i) || i < 0 || i >= bed.length) return world.floor(x)
+    if (Number.isNaN(bed[i])) bed[i] = world.floor(x)
+    return bed[i]
+  }
+  const mask = document.createElement('canvas')
+  let edge = ''
+  const deepLight = document.createElement('canvas')
+  deepLight.width = 0
   const art = mode === 'hybrid' || mode === 'paint'
   const ancient = document.createElement('canvas')
   const causticTile = makeCausticTile()
@@ -475,8 +488,10 @@ export function scene(
     const surf = -top * unit
 
     c.setTransform(1, 0, 0, 1, 0, 0)
-    c.fillStyle = '#061f33'
-    c.fillRect(0, 0, w, H)
+    if (surf > 0 || authored < 1) {
+      c.fillStyle = '#061f33'
+      c.fillRect(0, 0, w, H)
+    }
 
     // Above-water sky or Pool observation gallery ceiling
     if (surf > 0) {
@@ -556,7 +571,10 @@ export function scene(
     c.beginPath()
     c.rect(0, max(0, surf), w, H)
     c.clip()
-    if (authored < 1) {
+    // Only the layers above the last opaque plate can contribute.
+    const weights = [storm, fall, dawn, ice]
+    const opaque = weights.lastIndexOf(1)
+    if (authored < 1 && opaque < 0) {
       c.drawImage(
         reef,
         (w - aw) * (0.5 + 0.45 * sin((cx - 13) * 0.046)),
@@ -565,8 +583,8 @@ export function scene(
         ah,
       )
     }
-    for (const [i, alpha] of [storm, fall, dawn, ice].entries()) {
-      if (alpha <= 0 || authored >= 1) continue
+    for (const [i, alpha] of weights.entries()) {
+      if (alpha <= 0 || authored >= 1 || i < opaque) continue
       c.globalAlpha = alpha
       c.drawImage(plates[i], (w - aw) * (0.5 + 0.36 * sin(cx * 0.034)), shift - ah * 0.015, aw, ah)
     }
@@ -658,11 +676,19 @@ export function scene(
         c.fillRect(0, sy, w, H - sy)
       }
       if (deep && !dawn && abyssArt < 0.8) {
-        const glow = c.createRadialGradient(w * 0.53, H * 0.7, 0, w * 0.53, H * 0.7, w * 0.59)
-        glow.addColorStop(0, `rgba(51,164,201,${deep * 0.31})`)
-        glow.addColorStop(1, '#0a204500')
-        c.fillStyle = glow
-        c.fillRect(0, 0, w, H)
+        if (deepLight.width !== w || deepLight.height !== H) {
+          deepLight.width = w
+          deepLight.height = H
+          const ctx = deepLight.getContext('2d')!
+          const g = ctx.createRadialGradient(w * 0.53, H * 0.7, 0, w * 0.53, H * 0.7, w * 0.59)
+          g.addColorStop(0, 'rgba(51,164,201,0.31)')
+          g.addColorStop(1, '#0a204500')
+          ctx.fillStyle = g
+          ctx.fillRect(0, 0, w, H)
+        }
+        c.globalAlpha = deep
+        c.drawImage(deepLight, 0, 0)
+        c.globalAlpha = 1
       }
       if (otherArt > 0.15) {
         // Subtle warm amber-rose radiance drifting from above in the Other Sea
@@ -1142,27 +1168,33 @@ export function scene(
 
     // Subtle filmic vignette & breath/danger warning
     c.setTransform(1, 0, 0, 1, 0, 0)
-    const vignette = c.createRadialGradient(
-      w * 0.5,
-      H * 0.46,
-      H * 0.22,
-      w * 0.5,
-      H * 0.46,
-      max(w, H) * 0.69,
-    )
-    vignette.addColorStop(0, '#00142800')
-    vignette.addColorStop(
-      1,
+    const shade =
       s[6] < 0.2 || s[S.HitAge] < 0.65
         ? 'rgba(128,20,38,0.88)'
         : otherArt > 0.4
           ? 'rgba(10,12,24,0.46)'
           : art
             ? 'rgba(2,12,24,0.48)'
-            : 'rgba(0,16,35,0.74)',
-    )
-    c.fillStyle = vignette
-    c.fillRect(0, 0, w, H)
+            : 'rgba(0,16,35,0.74)'
+    if (mask.width !== w || mask.height !== H || edge !== shade) {
+      mask.width = w
+      mask.height = H
+      edge = shade
+      const ctx = mask.getContext('2d')!
+      const g = ctx.createRadialGradient(
+        w * 0.5,
+        H * 0.46,
+        H * 0.22,
+        w * 0.5,
+        H * 0.46,
+        max(w, H) * 0.69,
+      )
+      g.addColorStop(0, '#00142800')
+      g.addColorStop(1, shade)
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, H)
+    }
+    c.drawImage(mask, 0, 0)
   }
 
   return {

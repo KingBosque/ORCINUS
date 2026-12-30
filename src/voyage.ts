@@ -1600,10 +1600,18 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
     c.lineTo(b, 19)
     for (let i = b; i >= a; i--) c.lineTo(i, world.floor(i))
     c.closePath()
-    c.clip()
-    for (let i = a; i < b; i += 2) {
-      c.globalAlpha = sat((i - 1060) / 24) * sat((1880 - i) / 24)
-      c.fillRect(i, 19, 2.03, 140)
+    // The central span is uniformly lit. Fill its contour directly, avoiding
+    // the repeated antialiased clip on each two-metre strip.
+    if (a >= 1084 && b <= 1856) c.fill()
+    else {
+      c.clip()
+      for (let i = a; i < b; ) {
+        const alpha = sat((i - 1060) / 24) * sat((1880 - i) / 24)
+        const width = alpha === 1 ? min(b - i, 2 * (1 + Math.floor((1856 - i) / 2))) : 2
+        c.globalAlpha = alpha
+        c.fillRect(i, 19, width + 0.03, 140)
+        i += width
+      }
     }
     c.restore()
     c.fillStyle = '#071427'
@@ -1792,6 +1800,7 @@ function borrower(c: C, x: number, y: number, t: number, face: number) {
 
 // A glass siphonophore carries whole seas in its bells. The same amber
 // light as the pen float marks captive life inside each chamber.
+let aquariumOutline: Path2D | undefined
 function aquarium(
   c: C,
   s: Float64Array,
@@ -1812,14 +1821,20 @@ function aquarium(
   night.addColorStop(0.78, '#230e2de5')
   night.addColorStop(1, '#230e2d00')
   c.fillStyle = night
-  c.beginPath()
-  c.moveTo(1668, 19)
-  c.lineTo(1826, 19)
-  for (let i = 1826; i >= 1668; i--) c.lineTo(i, bed(i))
-  c.closePath()
-  c.fill()
-  for (let i = 0; i < 150; i++)
-    dot(c, 1682 + noise(i) * 136, 20 + noise(i + 41) * 71, noise(i + 14) * 0.17, '#ffe7bf')
+  if (!aquariumOutline) {
+    const edge = new Path2D()
+    edge.moveTo(1668, 19)
+    edge.lineTo(1826, 19)
+    for (let i = 1826; i >= 1668; i--) edge.lineTo(i, bed(i))
+    edge.closePath()
+    aquariumOutline = edge
+  }
+  c.fill(aquariumOutline)
+  for (let i = 0; i < 150; i++) {
+    const a = 1682 + noise(i) * 136
+    if (a >= left - 0.2 && a <= right + 0.2)
+      dot(c, a, 20 + noise(i + 41) * 71, noise(i + 14) * 0.17, '#ffe7bf')
+  }
   for (let i = 0; i < 13; i++) {
     const a = 1684 + i * 10 + sin(i + t * 0.35) * 2,
       b = 27 + noise(i + 85) * 52,
