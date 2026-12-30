@@ -1359,7 +1359,8 @@ function fishingGround(
         const X =
           x +
           a *
-            (1.42 * sin(t * 0.71 + i - a * 4) +
+            (1.18 * sin(0.73 * t - 0.17 * x - 0.11 * Y) +
+              0.42 * sin(t * 0.71 + i - a * 4) +
               0.38 * sin(a * 11 + t + i) +
               near * s[505] * s[2] * 0.13)
         c.beginPath()
@@ -1519,6 +1520,7 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
     for (let i = 0; i < 4; i++) {
       c.save()
       c.globalAlpha = 0.33 + i * 0.15
+      if (i === 0) continue
       const a = 860 + i * 37 + 11 * sin(t * 0.33 + i)
       if (a > left - 17 && a < right + 18)
         giant(c, a, 17 + 6 * sin(t * 0.38 + i * 2), 0.88 + i * 0.12, t + i)
@@ -1764,6 +1766,7 @@ function farSea(c: C, world: World, left: number, right: number, orca: OrcaDraw)
     const exit = s[S.PassageTime]
     for (let i = 0; i < 5; i++) {
       const a = 1827 + ((exit * 6 + i * 17) % 88)
+      if (a < left - 21 || a > right + 26) continue
       giant(c, a, max(14, 62 - (a - 1830) * 0.51) + sin(t + i) * 3, 0.7 + noise(i), t + i)
     }
     for (let i = 0; i < 5; i++)

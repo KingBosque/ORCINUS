@@ -1,3 +1,4 @@
+import { prepareWhale } from './leviathan'
 import { bearing, titles, shoreCues } from './story'
 import { simulation, S, stick } from './sim'
 import { scene } from './scene'
@@ -5,6 +6,9 @@ import { sound } from './audio'
 declare const WASM: string,
   REEF: string,
   SKY: string,
+  VESPER: string,
+  FOREST: string,
+  SOUND: string,
   STORM: string,
   FALL: string,
   DAWN: string,
@@ -41,7 +45,9 @@ async function start() {
       FALL,
       DAWN,
       ICE,
-      ...(mode === 'hybrid' || mode === 'paint' ? [POOL_ART, COAST_ART, OTHER_ART, ABYSS_ART] : []),
+      ...(mode === 'hybrid' || mode === 'paint'
+        ? [POOL_ART, COAST_ART, OTHER_ART, ABYSS_ART, FOREST, SOUND, VESPER]
+        : []),
     ].map(image),
   )
   const picker = el('benchmark') as HTMLSelectElement
@@ -57,7 +63,7 @@ async function start() {
     location.reload()
   }
   const view = scene(canvas, world, reef, sky, plates, mode),
-    audio = sound(s)
+    audio = sound(s, world.cantus)
   const keys = new Set<string>()
   let playing = false,
     menu = false,
@@ -213,6 +219,7 @@ async function start() {
     if (menu) audio.pause()
   }
   const button = el('begin') as HTMLButtonElement
+  if (mode === 'hybrid' && !checked('low') && !options.has('study')) prepareWhale()
   button.disabled = false
   title()
   button.onclick = () => begin()

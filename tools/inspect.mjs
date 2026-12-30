@@ -15,7 +15,9 @@ const { simulation } = await import(
   'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64')
 )
 const actions = route(simulation(readFileSync('build/sea.wasm')), false, true, true, true)
-const browser = await chromium.launch()
+const browser = await chromium.launch({
+  args: process.env.RADEON ? ['--enable-gpu', '--use-angle=gl'] : [],
+})
 try {
   const p = await browser.newPage({
     viewport: { width: 1280, height: 720 },

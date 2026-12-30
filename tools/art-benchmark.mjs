@@ -6,33 +6,52 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 
-const atlas = process.argv.includes('--atlas')
+const majesty = process.argv.includes('--majesty')
+const atlas = majesty || process.argv.includes('--atlas')
 const pursuit = atlas || process.argv.includes('--pursuit')
-const checkpoint = atlas ? '7e5a19e' : pursuit ? '3da8e12' : 'c939227'
+const checkpoint = majesty ? '3a86575' : atlas ? '7e5a19e' : pursuit ? '3da8e12' : 'c939227'
 const out = resolve(
-  process.env.ORCINUS_ART_OUT || (atlas ? 'docs/atlas' : pursuit ? 'docs/light' : 'docs/art'),
+  process.env.ORCINUS_ART_OUT ||
+    (majesty ? 'docs/majesty' : atlas ? 'docs/atlas' : pursuit ? 'docs/light' : 'docs/art'),
 )
 const scratch = mkdtempSync(join(tmpdir(), 'orcinus-art-'))
 const previous = join(scratch, 'ORCINUS.html')
 const motion = process.argv.includes('--motion')
 const performance = process.argv.includes('--performance')
 const full = process.argv.includes('--full')
-const scenes = atlas
-  ? (performance
-      ? [6, 7, 19]
-      : motion
-        ? [9, 15, 19]
-        : [3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
-    ).map((n) => ['chapter' + n, n, 'ArrowRight+ArrowDown', 30])
-  : [
-      ['pool', 0, 'ArrowRight', 40],
-      ['coast', 2, 'ArrowRight+ArrowDown', 54],
-      ['abyss', 5, 'ArrowDown', 45],
-      ['other', 6, 'ArrowRight+ArrowDown', 48],
+const scenes = majesty
+  ? [
+      ['grove', 2, 'ArrowRight+ArrowDown', 62],
+      ['passage', 13, 'ArrowRight+ArrowDown', 77],
+      ['songs', 15, 'ArrowRight+KeyQ', 82],
+      ['coda', 21, 'ArrowRight+ArrowDown', 44],
+      ...(performance ? [['witness', 19, 'ArrowRight', 72]] : []),
+      ...(!motion && !performance
+        ? [
+            ['leap', 1, 'ArrowRight+ArrowUp+ShiftLeft', 57],
+            ['witness', 19, 'ArrowRight', 72],
+            ['return', 20, 'ArrowRight', 57],
+          ]
+        : []),
     ]
+  : atlas
+    ? (performance
+        ? [6, 7, 19]
+        : motion
+          ? [9, 15, 19]
+          : [3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+      ).map((n) => ['chapter' + n, n, 'ArrowRight+ArrowDown', 30])
+    : [
+        ['pool', 0, 'ArrowRight', 40],
+        ['coast', 2, 'ArrowRight+ArrowDown', 54],
+        ['abyss', 5, 'ArrowDown', 45],
+        ['other', 6, 'ArrowRight+ArrowDown', 48],
+      ]
 const modes = pursuit ? ['before', 'hybrid'] : ['before', 'paint', 'mesh', 'hybrid']
 mkdirSync(out, { recursive: true })
-const browser = await chromium.launch()
+const browser = await chromium.launch({
+  args: process.env.RADEON ? ['--enable-gpu', '--use-angle=gl'] : [],
+})
 const results = []
 
 async function run(mode, [scene, stage, keys, at]) {
@@ -50,6 +69,7 @@ async function run(mode, [scene, stage, keys, at]) {
     page.on('console', (e) => {
       if (
         e.type() === 'error' ||
+        e.text().includes('Whale mesh unavailable') ||
         e.text().includes('Orca mesh unavailable') ||
         e.text().includes('Creature meshes unavailable')
       )
@@ -57,6 +77,7 @@ async function run(mode, [scene, stage, keys, at]) {
     })
     await page.addInitScript(
       ({ baseline, stage, realTime }) => {
+        if (!realTime) performance.now = () => 1000
         let seed = 1297
         Math.random = () => {
           seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
@@ -78,7 +99,9 @@ async function run(mode, [scene, stage, keys, at]) {
       { baseline, stage, realTime: motion || performance },
     )
     const url = pathToFileURL(baseline ? previous : resolve('build/ORCINUS.html'))
-    if (pursuit) url.hash = 'scene=' + scene
+    if (majesty)
+      url.hash = 'scene=chapter' + stage + (process.env.STUDY ? '&study=' + process.env.STUDY : '')
+    else if (pursuit) url.hash = 'scene=' + scene
     else if (!baseline) url.hash = `scene=${scene}&look=${mode}`
     await page.goto(url.href)
     await page.locator('#begin').click()
@@ -91,6 +114,11 @@ async function run(mode, [scene, stage, keys, at]) {
         },
         { codes, down },
       )
+    if (scene === 'leap') {
+      await set(['ArrowDown'], true)
+      await page.evaluate(() => window.tick(44))
+      await set(['ArrowDown'], false)
+    }
     if (performance) {
       for (const low of [false, true]) {
         if (low) {

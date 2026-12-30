@@ -212,7 +212,7 @@ export function depths(
 ) {
   for (const [a, b, k] of regions) {
     const alpha = sat((x - a + 12) / 24) * sat((b + 12 - x) / 24)
-    if (!alpha) continue
+    if (!alpha || k === 'shore') continue
     if (!cache.has(k)) {
       if (cache.size >= 3) cache.delete(cache.keys().next().value!)
       cache.set(k, horizon(k))
@@ -224,35 +224,6 @@ export function depths(
     c.translate(-w * (0.06 + 0.28 * sat((x - a) / (b - a))), Y - H * 0.14 * sat(y / 95))
     c.scale((w * 1.4) / 1440, (H * 1.16) / 600)
     c.drawImage(cache.get(k)!, 0, 0)
-    if (k === 'voices' || k === 'passage' || k === 'tide' || k === 'pod') {
-      // A distant procession. Calls bring out the pale seams for one breath.
-      const ghost = k !== 'pod'
-      for (let i = 0; i < 9; i++) {
-        const u = (rand(i + 5) + t * 0.009 * (1 + i * 0.05)) % 1
-        c.save()
-        c.translate(u * 1820 - 175, 65 + rand(i + 14) * 302 + 22 * sin(i + t * 0.53))
-        c.rotate(0.09 * sin(i + t * 0.6) - (k === 'passage' ? 0.4 : 0.04))
-        const size = 0.28 + rand(i + 90) * 0.84
-        c.scale(size, size)
-        c.globalAlpha = alpha * (0.15 + 0.23 * size + (ghost ? 0.26 * sat(1 - s[20]) : 0))
-        const skin = ghost ? '#85e7f6' : '#042138'
-        shape(
-          c,
-          'M-100 1Q-62 -2 -24 -14L-30 -23Q-17 -22 -12 -15C29 -27 87 -14 89 -3Q89 13 54 16Q9 23 -48 8Z',
-          skin,
-        )
-        shape(c, 'M16 5Q-10 36 -52 39Q-16 28 -7 8Z', skin)
-        c.globalAlpha *= 0.56
-        shape(c, 'M17 13Q65 9 88 -4Q86 16 17 13', '#c9f3ec')
-        for (let j = 0; j < 4; j++)
-          shape(c, `M${20 + j * 5} 14q42 -1 58 -14`, 'transparent', '#386279', 1)
-        c.translate(-90, 1)
-        c.rotate(0.27 * sin(i + t * 1.3))
-        c.scale(1, sin(i + t * 1.3))
-        shape(c, 'M4 0Q4 -16 -23 -32L-16 0 -24 32Q0 21 4 0', skin)
-        c.restore()
-      }
-    }
     if (k === 'ash' || k === 'mountain' || k === 'bone') {
       for (let i = 0; i < 80; i++) {
         const f = (rand(i) + t * 0.061) % 1

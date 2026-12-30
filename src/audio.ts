@@ -1,6 +1,23 @@
 import { S } from './sim'
 // Procedural effects. Short filtered impulses share a decaying underwater return.
-export function sound(s: Float64Array) {
+export function sound(s: Float64Array, cantus: (colour: number) => Float32Array) {
+  const memory: AudioBuffer[] = []
+  // A low, answered glide moves through the family. Keep it on the effects
+  // bus so switching off the score leaves animal communication intact.
+  function sing(colour: number, rate: number, pan: number, level: number) {
+    if (muted) return
+    const source = a.createBufferSource(),
+      p = a.createStereoPanner(),
+      g = a.createGain()
+    source.buffer = memory[colour]
+    source.playbackRate.value = rate
+    p.pan.value = pan
+    g.gain.value = level
+    source.connect(p).connect(g)
+    g.connect(master)
+    g.connect(wet)
+    source.start()
+  }
   let a: AudioContext,
     master: GainNode,
     rumble: GainNode,
@@ -13,6 +30,13 @@ export function sound(s: Float64Array) {
   function enable() {
     if (!a) {
       a = new AudioContext()
+      // Synthesize once at startup so the first reply can bank and sing
+      // together without blocking a frame halfway through a call.
+      for (const colour of [0, 1]) {
+        const b = a.createBuffer(1, 72000, 24000)
+        b.getChannelData(0).set(cantus(colour))
+        memory[colour] = b
+      }
       master = a.createGain()
       master.connect(a.destination)
       wet = a.createDelay()
@@ -90,6 +114,7 @@ export function sound(s: Float64Array) {
     pulse = 0
   function score(stage: number) {
     if (!music || a.currentTime < nextNote || muted) return
+    const procession = stage === 13 || stage === 20 || stage === 21
     const danger = s[190] > 0 || s[200] > 0 || stage === 18 || stage === 19
     const mirror = stage === 17
     const deep = s[26] > 0.45
@@ -118,6 +143,25 @@ export function sound(s: Float64Array) {
       n.start()
       n.stop(start + duration + 0.02)
     }
+    if (procession) {
+      // Long bowed harmonics over a moving bass. Leave room after a call.
+      nextNote = a.currentTime + (stage === 21 ? 0.83 : 0.74)
+      if (s[20] < 2.9 || (stage === 20 && s[280] !== 2)) return
+      const answer = stage === 21
+      const line = answer ? [7, 14, 16, 9, 12, 19, 16, 14] : [0, 7, 14, 11, 9, 4, 7, 2]
+      if (i === 0 || i === 8) {
+        const bass = i === 0 ? -12 : answer ? -17 : -15
+        play(bass, 0.077, 7.6, 1.25)
+        play(bass + 7.03, 0.036, 6.5, 1.7)
+      }
+      if (i % 2 === 0 && i !== 6) {
+        const step = line[i / 2]
+        play(step, 0.043, 4.1, 0.65)
+        play(step + 12.06, 0.016, 3.4, 1.1)
+        play(step + 19, 0.009, 2.7, 0.41)
+      }
+      return
+    }
     if (i % 4 === 0) {
       const base = i === 8 ? (deep ? -2 : -5) : 0
       play(base, 0.092, danger ? 1.2 : 4, 0.23)
@@ -135,6 +179,18 @@ export function sound(s: Float64Array) {
     const stage = s[108],
       cue = s[112]
     score(stage)
+    const age = s[20],
+      spectral = stage === 15 || stage === 18 || stage === 20 || stage === 21
+    if (stage === 13 || spectral) {
+      const east = Math.sin(s[8] * 0.21) * 0.55
+      if (age >= 0.48 && age < 0.48 + dt) sing(0, spectral ? 0.78 : 1, east, 0.24)
+      if (age >= 1.62 && age < 1.62 + dt) sing(1, spectral ? 1.32 : 1.15, -east - 0.19, 0.135)
+      if (stage === 13 && age > 5 && s[8] % 14 < dt) sing(0, 0.91, -0.48, 0.15)
+    }
+    if (s[7] && s[27] > 0 && stage > 0) voice(520, 2110, 1.42, 0.35, 0, true)
+    if (stage === 3 && s[1] < 17 && s[8] % 6 < dt)
+      voice(130, 39, 3.4, 0.28 * (1 - s[1] / 17), 0, true)
+    if (stage === 9 && s[8] % 8 < dt) voice(1100, 47, 2, 0.16, 0, true, -6)
     if (s[181] === 0) voice(640, 34, 0.47, 0.47, 0, true)
     if (cue === 67) call(268, 1204 - s[0])
     if (cue === 68) voice(420, 36, 1.7, 0.41, 0, true)

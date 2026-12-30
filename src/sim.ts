@@ -20,6 +20,8 @@ type Sea = {
     source: number,
     power: number,
   ): void
+  procession(out: number, n: number, s: number, len: number): void
+  cantus(out: number, n: number, colour: number): void
   blood_alloc(size: number, alignment: number): number
   step(
     ptr: number,
@@ -147,12 +149,23 @@ export function simulation(wasm: BufferSource) {
   const slots = 512
   const p = api.blood_alloc(slots * 8, 16)
   const field = api.blood_alloc(771 * 8, 16)
-  if (!p || !field) throw Error('Unable to allocate the Blood simulation')
+  const flock = api.blood_alloc(1480 * 8, 16)
+  const samples = api.blood_alloc(72000 * 4, 16)
+  if (!p || !field || !flock || !samples) throw Error('Unable to allocate the Blood simulation')
   const s = new Float64Array(api.memory.buffer, p, slots)
   const v = new Float64Array(api.memory.buffer, field, 771)
   function optics(left: number, span: number, t: number, energy: number) {
     api.optics(field, v.length, left, span, t, energy, s[506], s[507], s[508])
     return v
+  }
+  const choir = new Float64Array(api.memory.buffer, flock, 1480)
+  function procession() {
+    api.procession(flock, choir.length, p, slots)
+    return choir
+  }
+  function cantus(colour: number) {
+    api.cantus(samples, 72000, colour)
+    return new Float32Array(api.memory.buffer, samples, 72000).slice()
   }
   let accumulator = 0
   function reset() {
@@ -178,6 +191,17 @@ export function simulation(wasm: BufferSource) {
     const [a, b, y, h] = [0, 1, 2, 3].map((j) => api.ledge(i, j))
     ledges.push([a, b, y, h - y])
   }
-  return { optics, ledges, s, reset, advance, resume, floor: api.floor_at, roof: api.roof_at }
+  return {
+    procession,
+    cantus,
+    optics,
+    ledges,
+    s,
+    reset,
+    advance,
+    resume,
+    floor: api.floor_at,
+    roof: api.roof_at,
+  }
 }
 export type World = ReturnType<typeof simulation>

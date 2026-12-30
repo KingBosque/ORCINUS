@@ -7,6 +7,14 @@ Save the HTML file and open it in a modern browser. The whole game runs offline.
 
 Alternatively run `npm start` with Node installed and open http://127.0.0.1:4173/ in a browser. This serves the checked-in HTML on this computer only.
 
+## The pursuit of majesty · A song in two seas
+
+![The migration at dusk](docs/majesty/passage-hybrid.jpg)
+
+Dive into the bright water off the gate and watch the silver school bend around you. In **Where Giants Surface**, swim down and call with **Q**. Watch for the same animal in **Graveyard of Songs** and look up when you reach **The Far Shore**. All three can also be played from Chapter replay without touching your save.
+
+[See the comparison and technical notes](docs/majesty/README.md) · [Watch the migration with sound](docs/majesty/answer.webm) · [Download the previous build](https://github.com/KingBosque/ORCINUS/raw/3a865750c20a0b98700b6e28c4fdedbac92a8a46/build/ORCINUS.html)
+
 ## Returning light · Performance update
 
 The default build includes the lighting and terrain optimizations. The previous detail settings, controls and campaign remain in place. See the [chapter timing and image comparisons](docs/PACING.md) or [download the previous standalone build](https://github.com/KingBosque/ORCINUS/raw/9b075636d1e4a7cdf3b4e8d3cf9826855fd3a3a1/build/ORCINUS.html).
@@ -126,7 +134,7 @@ Touch devices get a stick and four buttons. Pause for guidance, a steadier camer
 
 ## Build from source
 
-The checked-in HTML includes the compiled Blood engine, ten WebP backgrounds, a Blood-generated light map and the TypeScript bundle. The following setup is only for development.
+The checked-in HTML includes the compiled Blood engine, thirteen WebP backgrounds, a Blood-generated light map and the TypeScript bundle. The following setup is only for development.
 
 Use Node 22 with npm, [Anomaly Blood v0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang 18 and a WebAssembly linker. Keep the Blood binary with its extracted standard library. Add the extracted directory to PATH. For a system with a versioned linker, set `BLOOD_WASM_LD` to its absolute path. For example, on Ubuntu with lld-18 installed, use `export BLOOD_WASM_LD=/usr/bin/wasm-ld-18`. This build used the wasm-ld wrapper from an installed LLVM 23 Rust toolchain. No Rust code is involved.
 

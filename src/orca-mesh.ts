@@ -4,6 +4,7 @@ type Vec = [number, number, number]
 type Ring = [x: number, y: number, z: number, height: number, width: number]
 
 export type LightState = {
+  tide?: Float64Array
   low: boolean
   pool: number
   coast: number
@@ -321,6 +322,7 @@ float vnoise(vec2 p) {
 uniform sampler2D lace;
 uniform vec2 origin;
 uniform vec3 reflected;
+uniform vec4 sunbeam;
 float ellipseSoft(vec2 p, vec2 center, vec2 radius, float inner, float outer) {
   return 1.0 - smoothstep(inner, outer, length((p - center) / radius));
 }
@@ -512,6 +514,12 @@ void main() {
   col += vec3(0.24,0.76,0.95)*abyss*(0.37*fresnel+0.24*whiteMask);
   col += vec3(1.0,0.56,0.25)*other*rimBottom*0.68;
   col += reflected * (0.52*rimBottom + 0.21*fresnel + 0.17*whiteMask);
+  // Tide-driven dapple, a moving cast shadow and reflected sky.
+  float beam = smoothstep(-0.65,0.9,sin((origin.x+worldPos.x)*0.83 - env.z*1.71 + worldPos.y*.41));
+  col += topFacing*vec3(.97,.78,.37)*sunbeam.x*(.12+.36*beam)*(.32+cVal);
+  col += vec3(1.,.41,.29)*sunbeam.y*(.4*rimTop+.17*topFacing);
+  col *= 1.-.35*sunbeam.z;
+  col += vec3(1.,.71,.38)*sunbeam.w*(.45*rimTop+.22*specBroad);
   // Subtle filmic shoulder rolloff to avoid harsh specular clipping
   col = col / (col + vec3(0.88)) * 1.48;
 
@@ -568,6 +576,7 @@ export function meshOrca(map: HTMLCanvasElement, s: Float64Array) {
   }
 
   const uRig = gl.getUniformLocation(program, 'rig')
+  const uBeam = gl.getUniformLocation(program, 'sunbeam')
   const uReflected = gl.getUniformLocation(program, 'reflected')
   const uOrigin = gl.getUniformLocation(program, 'origin')
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
@@ -653,6 +662,14 @@ export function meshOrca(map: HTMLCanvasElement, s: Float64Array) {
       : Math.max(0, 1 - y / 22) *
         (1 - state.abyss * 0.9) *
         (0.65 + state.pool * 0.35 + state.coast * 0.35)
+    const flow = state.tide
+    gl.uniform4f(
+      uBeam,
+      (flow?.[7] ?? 0) * Math.max(0, 1 - depth * 2),
+      flow?.[4] ?? 0,
+      flow?.[3] ?? 0,
+      flow?.[5] ? flow[6] + flow[2] * 0.55 : 0,
+    )
     gl.uniform4f(uPose, phase, effort, brake, light)
     gl.uniform4f(uTurn, face, pitch * face, bank, variant)
     gl.uniform4f(uWater, depth, state.pool, state.other, causticStrength)

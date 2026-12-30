@@ -678,3 +678,37 @@ test('breach and reentry disturb a still surface locally, then settle', () => {
       .every((n, i) => i % 3 === 2 || n === 0),
   )
 })
+test('The migration answers in sequence, without advancing gameplay on draw', () => {
+  const g = game()
+  g.resume(13)
+  g.go(120, 0, 0, 0, 0, () => {}, false, true)
+  const state = g.s.slice()
+  const v = g.procession().slice()
+  assert.equal(v.length, 1480)
+  assert.ok(v.every(Number.isFinite))
+  assert.ok(v[4] > 0 && v[13] > 0.7 && v[13] > v[21] && v[21] > v[37])
+  assert.deepEqual(g.procession(), v)
+  assert.deepEqual(g.s, state)
+  g.s[20] = 10
+  const silent = g.procession()
+  assert.ok(silent[9] > v[9] + 5 && silent[13] === 0)
+  g.s[0] = 64
+  g.s[1] = 10
+  const calm = g.procession().slice()
+  g.s[505] = 1
+  const surge = g.procession()
+  assert.ok(calm[7] > 0.99 && surge[4] === 0)
+  assert.ok(surge.slice(136).some((n, i) => i % 8 === 1 && Math.abs(n - calm[i + 136]) > 1))
+})
+test('Blood voices have independent PCM buffers and a clean release', () => {
+  const g = game(),
+    a = g.cantus(0),
+    b = g.cantus(1)
+  assert.equal(a.length, 72000)
+  assert.notDeepEqual(a, b)
+  assert.deepEqual(a, g.cantus(0))
+  for (const pcm of [a, b]) {
+    assert.ok(pcm.every((n) => Math.abs(n) < 0.99) && pcm.some((n) => Math.abs(n) > 0.4))
+    assert.ok(Math.abs(pcm[0]) + Math.abs(pcm.at(-1)) < 1e-6)
+  }
+})

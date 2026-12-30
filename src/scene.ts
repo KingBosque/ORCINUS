@@ -1,3 +1,4 @@
+import { migration, shoal, beyond } from './procession'
 import { depths, skyline } from './horizons'
 import { makeCausticTile, seaLight, crest } from './optics'
 import { landmarks } from './voyage'
@@ -402,6 +403,10 @@ export function scene(
       H = canvas.height,
       aspect = w / H
     const smooth = (a: number, b: number, rate: number) => mix(a, b, 1 - Math.exp(-dt * rate))
+    const flock = world.procession()
+    const dusk = art ? flock[4] : 0
+    const remote = art ? flock[6] : 0
+    const grove = art ? flock[7] : 0
     const outside = clamp((px - 26) / 23),
       deep = clamp((py - 10) / 26) * max(clamp((710 - px) / 50), clamp((px - 940) / 70)),
       other = s[S.Crossing]
@@ -430,7 +435,10 @@ export function scene(
           : 0
     const authored = max(poolArt, coastArt, abyssArt, otherArt)
 
-    animal?.light({ low, pool: poolArt, coast: coastArt, abyss: abyssArt, other: otherArt }, t)
+    animal?.light(
+      { tide: flock, low, pool: poolArt, coast: coastArt, abyss: abyssArt, other: otherArt },
+      t,
+    )
 
     const wide = max(
       clamp((px - 462) / 36) * clamp((566 - px) / 17),
@@ -450,6 +458,9 @@ export function scene(
             ? clamp((py - 60) / 28) * 12
             : 0) +
         wide * 11 +
+        5 * dusk +
+        10 * remote +
+        (steady ? 0 : 4 * outside * s[7]) +
         arena * 11 +
         voices * 9 +
         storm * 6 +
@@ -472,7 +483,9 @@ export function scene(
       title
         ? 4.8
         : py +
-            vy * 0.125 +
+            vy * 0.125 -
+            remote * 8 * clamp(1 - py / 19) -
+            dusk * 2.7 * clamp(1 - py / 18) +
             (py < 1 ? 1 : 0) +
             max(-11, min(11, (54 - py) * (voices * 0.6 + arena * 0.31))),
       6.5,
@@ -562,7 +575,29 @@ export function scene(
       c.stroke()
     }
 
+    if (dusk && surf > 0) {
+      const img = plates[9]
+      const height = max(surf * 1.115, (w * img.height) / img.width)
+      c.globalAlpha = dusk
+      c.drawImage(
+        img,
+        (w - (height * img.width) / img.height) * 0.5,
+        surf - height * 0.895,
+        (height * img.width) / img.height,
+        height,
+      )
+      c.globalAlpha = 1
+    }
     if (art) skyline(c, cx, w, surf, t)
+    // The real air line moves against an impossible ceiling. Render the
+    // same landscape across both media, then absorb the submerged half.
+    const vw = max(w, H * 2.4)
+    if (remote && surf > 0) {
+      c.globalAlpha = remote
+      c.drawImage(plates[10], (w - vw) * 0.6, 0, vw, vw / 2.4)
+      c.globalAlpha = 1
+      beyond(c, flock, w, H, surf, remote, t, low)
+    }
     // Underwater clipped backdrop
     const ah = max(H * 1.08, w / 2.3, unit * (title ? 11.5 : 14)) + min(max(0, -surf), H * 0.36)
     const aw = ah * 2.4
@@ -574,7 +609,7 @@ export function scene(
     // Only the layers above the last opaque plate can contribute.
     const weights = [storm, fall, dawn, ice]
     const opaque = weights.lastIndexOf(1)
-    if (authored < 1 && opaque < 0) {
+    if (authored < 1 && opaque < 0 && remote < 1) {
       c.drawImage(
         reef,
         (w - aw) * (0.5 + 0.45 * sin((cx - 13) * 0.046)),
@@ -584,7 +619,7 @@ export function scene(
       )
     }
     for (const [i, alpha] of weights.entries()) {
-      if (alpha <= 0 || authored >= 1 || i < opaque) continue
+      if (alpha <= 0 || authored >= 1 || remote === 1 || i < opaque) continue
       c.globalAlpha = alpha
       c.drawImage(plates[i], (w - aw) * (0.5 + 0.36 * sin(cx * 0.034)), shift - ah * 0.015, aw, ah)
     }
@@ -634,7 +669,8 @@ export function scene(
       c.globalAlpha = 1
     }
     matte(4, poolArt, 0.44, cx * 0.009 - 0.12)
-    matte(5, coastArt, 0.42, (cx - 58) * 0.0032)
+    if (grove < 1) matte(5, coastArt, 0.42, (cx - 58) * 0.0032)
+    matte(8, grove, 0.5, (cx - 69) * 0.005)
     matte(7, abyssArt, 0.38, (cx - 309) * 0.003)
     matte(6, otherArt, 0.37, (cx - 448) * 0.0018)
 
@@ -700,6 +736,27 @@ export function scene(
         c.fillRect(0, 0, w, H)
       }
     }
+    if (dusk) {
+      const tide = c.createLinearGradient(0, max(0, surf), 0, H)
+      tide.addColorStop(0, '#ff995688')
+      tide.addColorStop(0.29, '#64367277')
+      tide.addColorStop(1, '#0a183dc7')
+      c.fillStyle = tide
+      c.globalAlpha = dusk
+      c.fillRect(0, 0, w, H)
+      c.globalAlpha = 1
+    }
+    if (remote) {
+      c.globalAlpha = remote
+      c.drawImage(plates[10], (w - vw) * 0.6, 0, vw, vw / 2.4)
+      const haze = c.createLinearGradient(0, max(0, surf), 0, H)
+      haze.addColorStop(0, '#397c9838')
+      haze.addColorStop(0.56, '#28417777')
+      haze.addColorStop(1, '#100e3fd9')
+      c.fillStyle = haze
+      c.fillRect(0, 0, w, H)
+      c.globalAlpha = 1
+    }
     if (art) depths(c, cx, cy, w, H, surf, t, s)
     const field = world.optics(left, span, t, 1.3 + storm * 1.7 - poolArt * 0.86)
     c.setTransform(unit, 0, 0, unit, -left * unit, surf)
@@ -719,6 +776,10 @@ export function scene(
       s,
       causticTile,
     )
+    if (art) {
+      migration(c, flock, px, py, left, span, top, bottom, low)
+      shoal(c, flock, left, right, top, bottom, low)
+    }
     // Distant ambient parallax silhouettes (fish & drifting marine snow)
     c.setTransform(unit, 0, 0, unit, -left * unit, surf)
     if (left < 34) {
@@ -768,7 +829,7 @@ export function scene(
         noise(i + 2) + 0.008 * t + drift * 0.011 + sin(i + t) * 0.003 - (cx * (0.25 + f)) / span
       const v =
         noise(i * 4 + 1) - t * (0.009 + otherArt * 0.032) * (1 + f) - (cy * (0.35 + f)) / view
-      const mx = left + (u - Math.floor(u)) * span
+      const mx = left + (u - Math.floor(u)) * span + (grove + dusk) * 0.29 * flock[0] * f
       const my = top + (v - Math.floor(v)) * view
       const mr = 0.009 + 0.017 * f
       if (otherArt > 0.35) {
@@ -804,7 +865,7 @@ export function scene(
     }
 
     // Layered shimmering fish schools in the Living Coast
-    if (coastArt > 0) {
+    if (coastArt > 0 && grove < 0.05) {
       for (const [homeX, homeY, amplitude] of [
         [44, 7, 2.2],
         [69, 12, 3.8],
